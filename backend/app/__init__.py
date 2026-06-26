@@ -7,6 +7,7 @@ from .routes.admin_candidates import admin_candidates_bp
 from .routes.admin_jobs import admin_jobs_bp
 from .routes.applications import applications_bp
 from .routes.health import health_bp
+from .routes.interviews import interviews_bp
 from .routes.public_jobs import public_jobs_bp
 
 # Upload cap for candidate resumes (SPEC 18): 5 MB.
@@ -24,6 +25,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(public_jobs_bp)
     app.register_blueprint(applications_bp)
     app.register_blueprint(admin_candidates_bp)
+    app.register_blueprint(interviews_bp)
 
     @app.errorhandler(500)
     def _internal_error(_exc):

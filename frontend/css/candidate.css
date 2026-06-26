@@ -289,6 +289,64 @@ select:focus-visible {
   color: var(--c-primary);
 }
 
+/* --- Interview --- */
+.interview-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--c-radius);
+  box-shadow: var(--c-shadow);
+  padding: 1.5rem;
+  display: grid;
+  gap: 1.1rem;
+}
+
+.interview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.q-counter {
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.q-timer {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.25rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(47, 111, 120, 0.1);
+  color: var(--c-primary-dark);
+}
+
+.q-timer.is-urgent {
+  background: rgba(179, 38, 30, 0.1);
+  color: var(--c-error);
+}
+
+.q-text {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.answer-input {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  width: 100%;
+  resize: vertical;
+  min-height: 7rem;
+}
+
 /* --- Mobile --- */
 @media (max-width: 540px) {
   .container {
