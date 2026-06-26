@@ -25,3 +25,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local resume storage (later: Supabase Storage bucket)
+backend/storage/
+
+# Claude Code local settings (personal, machine-specific paths)
+.claude/settings.local.json
