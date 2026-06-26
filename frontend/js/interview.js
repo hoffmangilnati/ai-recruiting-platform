@@ -138,7 +138,38 @@ function applyState(interviewId, state) {
   if (state && state.status === "In Progress") {
     renderQuestion(interviewId, state);
   } else {
-    renderDone(state);
+    // The interview is delivered: advance the continuous session to the next
+    // stage (which evaluates this interview) and navigate accordingly.
+    advanceAndNavigate(state && state.application_id);
+  }
+}
+
+async function advanceAndNavigate(applicationId) {
+  stopTimer();
+  if (!applicationId) {
+    renderDone();
+    return;
+  }
+  showState("loading", "ממשיכים…");
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/applications/${encodeURIComponent(applicationId)}/advance`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const next = await res.json();
+    if (next.interview_id) {
+      window.location.replace(
+        `interview.html?id=${encodeURIComponent(next.interview_id)}`
+      );
+    } else {
+      // No more interviews — show the neutral completion screen.
+      window.location.replace(
+        `submitted.html?id=${encodeURIComponent(applicationId)}`
+      );
+    }
+  } catch (err) {
+    renderDone(); // fallback: a reassuring completion message
   }
 }
 

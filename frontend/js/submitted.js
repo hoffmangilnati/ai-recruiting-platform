@@ -6,16 +6,19 @@ const container = document.getElementById("confirm");
 
 // Friendly, calm Hebrew copy per Candidate Lifecycle status (Appendix A).
 // Final/decision statuses stay neutral here — outcomes arrive by email.
+// Outcomes are never revealed to the candidate (SPEC 3.6): every terminal state
+// shows the same neutral "process completed" copy.
+const DONE_TEXT = "התהליך הושלם, נעדכן אתכם במייל.";
 const STATUS_TEXT = {
   Applied: "המועמדות נקלטה ונמצאת בבדיקה ראשונית.",
   "Resume Screening In Progress": "אנחנו עוברים על קורות החיים שלכם.",
-  "First Interview Pending": "בקרוב נתחיל ריאיון קצר.",
-  "First Interview In Progress": "הריאיון בעיצומו.",
-  "Executive Interview Pending": "בקרוב נמשיך לשלב הבא.",
-  "Executive Interview In Progress": "הריאיון בעיצומו.",
-  "Final Decision Pending": "התהליך הושלם, נעדכן אתכם במייל.",
-  "Final Human Review Pending": "התהליך הושלם, נעדכן אתכם במייל.",
-  "Process Completed": "התהליך הושלם, נעדכן אתכם במייל.",
+  "Final Decision Pending": DONE_TEXT,
+  "Final Human Review Pending": DONE_TEXT,
+  "Process Completed": DONE_TEXT,
+  "Rejected After Screening": DONE_TEXT,
+  "Rejected After First Interview": DONE_TEXT,
+  Accepted: DONE_TEXT,
+  Rejected: DONE_TEXT,
 };
 
 const DEFAULT_STATUS = "המועמדות שלכם נקלטה במערכת.";
@@ -74,12 +77,24 @@ async function load() {
     return;
   }
 
-  renderState("loading", "טוען…");
+  renderState("loading", "מכינים את ההמשך…");
   try {
-    const res = await fetch(`${API_BASE}/api/applications/${encodeURIComponent(id)}/state`);
+    // Advance the continuous session (idempotent): runs screening and opens the
+    // next interview, or stays put if the process is already complete.
+    const res = await fetch(
+      `${API_BASE}/api/applications/${encodeURIComponent(id)}/advance`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
+    );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = await res.json();
-    renderConfirmation(statusText(body && body.status));
+    const state = await res.json();
+    if (state.interview_id) {
+      // The candidate has a live interview to take next.
+      window.location.replace(
+        `interview.html?id=${encodeURIComponent(state.interview_id)}`
+      );
+      return;
+    }
+    renderConfirmation(statusText(state.status));
   } catch (err) {
     // The submission likely succeeded; keep the confirmation reassuring.
     renderConfirmation(DEFAULT_STATUS);
