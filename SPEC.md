@@ -353,6 +353,7 @@ applications 1───* candidate_messages
 - **בכל סביבה שני services:** `frontend` ו-`backend` (Flask) — סה"כ 4 services.
   - **production** → שני ה-services מחוברים לענף **`main`** (deploy אוטומטי מ-`main`).
   - **staging** → שני ה-services מחוברים לענף **`dev`** (deploy אוטומטי מ-`dev`).
+- **ניהול ופריסה דרך Railway CLI:** כל הקמת הפרויקט, הסביבות, ה-services, הגדרת ENV/secrets, חיבור הענפים וה-deploy יבוצעו באמצעות **Railway CLI** (במקום הגדרה ידנית בדשבורד, ככל הניתן) — לשם שחזוריות ואוטומציה.
 - **ENV:** `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY`, `LLM_API_KEY`, `LLM_MODEL`, `STORAGE_BUCKET`, `SECRET_KEY`, `ALLOWED_ORIGINS`.
 - חיבור Supabase (DB + Storage + Auth) כשירות חיצוני מנוהל.
 - Logging מרוכז + Error Monitoring (Sentry).
