@@ -14,6 +14,7 @@ from app.repositories.audit_repository import (
     InMemoryAuditRepository,
     InMemorySystemEventRepository,
 )
+from app.repositories.factory import make_audit_repo, make_system_event_repo
 
 
 def _now() -> str:
@@ -76,8 +77,5 @@ class AuditService:
         return self._logs.list(application_id)
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed repository in a later phase.
-_audit_repo = InMemoryAuditRepository()
-_event_repo = InMemorySystemEventRepository()
-audit_service = AuditService(_audit_repo, _event_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+audit_service = AuditService(make_audit_repo(), make_system_event_repo())

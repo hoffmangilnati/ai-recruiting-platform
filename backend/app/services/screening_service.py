@@ -17,11 +17,11 @@ Reuses the shared ``application_service`` and ``blueprint_service`` singletons s
 it reads the same source of truth as candidate intake and the admin. Inputs are
 never mutated: the status change produces a new frozen ``Application``.
 """
-from dataclasses import replace
 from datetime import datetime, timezone
 
 from app.domain.candidate import Application
 from app.domain.screening import ScreeningReport
+from app.repositories.factory import make_screening_repo
 from app.repositories.screening_repository import InMemoryScreeningRepository
 from app.services.application_service import application_service
 from app.services.audit_service import audit_service
@@ -106,14 +106,11 @@ class ScreeningService:
 
     @staticmethod
     def _set_status(application: Application, status: str) -> Application:
-        # Immutable update: write a new frozen Application into the shared store
-        # (the application repository has no status-update method this phase).
-        updated = replace(application, status=status)
-        application_service._applications._applications[application.id] = updated
-        return updated
+        # Drive the status through the repository so it works for both the
+        # in-memory and the Postgres-backed application repositories.
+        updated = application_service.set_status(application.id, status)
+        return updated if updated is not None else application
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed repository in a later phase.
-_screening_repo = InMemoryScreeningRepository()
-screening_service = ScreeningService(_screening_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+screening_service = ScreeningService(make_screening_repo())

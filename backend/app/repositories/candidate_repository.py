@@ -90,6 +90,9 @@ class InMemoryApplicationRepository:
             if a.job_id == job_id
         ]
 
+    def list_all(self) -> list[Application]:
+        return [copy.deepcopy(a) for a in self._applications.values()]
+
 
 class InMemoryResumeRepository:
     def __init__(self) -> None:

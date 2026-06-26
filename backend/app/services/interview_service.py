@@ -26,6 +26,7 @@ from app.domain.interview import (
     Interview,
     InterviewItem,
 )
+from app.repositories.factory import make_interview_repo
 from app.repositories.interview_repository import (
     InMemoryInterviewRepository,
     new_id,
@@ -296,7 +297,5 @@ def transcript(interview: Interview) -> list[dict]:
     ]
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed repository in a later phase.
-_interview_repo = InMemoryInterviewRepository()
-interview_service = InterviewService(_interview_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+interview_service = InterviewService(make_interview_repo())

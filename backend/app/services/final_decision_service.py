@@ -17,6 +17,10 @@ from app.repositories.decision_repository import (
     InMemoryFinalDecisionRepository,
     InMemoryHumanDecisionRepository,
 )
+from app.repositories.factory import (
+    make_final_decision_repo,
+    make_human_decision_repo,
+)
 from app.services.application_service import application_service
 from app.services.audit_service import audit_service
 from app.services.blueprint_service import blueprint_service
@@ -207,8 +211,7 @@ class FinalDecisionService:
             application_service.set_status(application_id, FINAL_HUMAN_REVIEW_PENDING)
 
 
-# Shared in-memory singletons for this phase (single process). Replaced by
-# Supabase-backed repositories in a later phase.
-_final_repo = InMemoryFinalDecisionRepository()
-_human_repo = InMemoryHumanDecisionRepository()
-final_decision_service = FinalDecisionService(_final_repo, _human_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+final_decision_service = FinalDecisionService(
+    make_final_decision_repo(), make_human_decision_repo()
+)

@@ -11,6 +11,7 @@ production. Aggregating these across stages into a final decision is P5.
 """
 from app.domain.evaluation import AgentEvaluation
 from app.domain.interview import DELIVERED_STATUSES, EVALUATED, EVALUATION_IN_PROGRESS
+from app.repositories.factory import make_evaluation_repo
 from app.repositories.interview_repository import InMemoryEvaluationRepository
 from app.services.application_service import application_service
 from app.services.audit_service import audit_service
@@ -82,7 +83,5 @@ class InterviewEvaluationService:
         return self._evaluations.list_by_interview(interview_id)
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed repository in a later phase.
-_evaluation_repo = InMemoryEvaluationRepository()
-interview_evaluation_service = InterviewEvaluationService(_evaluation_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+interview_evaluation_service = InterviewEvaluationService(make_evaluation_repo())

@@ -20,6 +20,11 @@ from app.repositories.candidate_repository import (
     InMemoryCandidateRepository,
     InMemoryResumeRepository,
 )
+from app.repositories.factory import (
+    make_application_repo,
+    make_candidate_repo,
+    make_resume_repo,
+)
 from app.repositories.storage import LocalStorage, Storage
 from app.services.blueprint_service import BlueprintService, blueprint_service
 from app.services.resume_parser import ResumeParseError, parse_resume
@@ -135,6 +140,10 @@ class ApplicationService:
     def get_application(self, application_id: str) -> Application | None:
         return self._applications.get(application_id)
 
+    def list_all_applications(self) -> list[Application]:
+        # Backs the admin Candidate List (SPEC 4.5); works across repo backends.
+        return self._applications.list_all()
+
     def set_status(self, application_id: str, status: str) -> Application | None:
         # Used by the pipeline (screening / interview / final decision) to drive
         # the Candidate Lifecycle (SPEC appendix א'); intake never calls this.
@@ -193,16 +202,13 @@ class ApplicationService:
         return errors
 
 
-# Shared in-memory singleton for this phase (single process). Uses local
-# filesystem storage by default; replaced by Supabase-backed repos/storage in a
-# later phase.
-_candidate_repo = InMemoryCandidateRepository()
-_application_repo = InMemoryApplicationRepository()
-_resume_repo = InMemoryResumeRepository()
+# Shared module-level singleton. Repos come from the factory (Postgres when
+# DATABASE_URL is set, otherwise in-memory). Resume files still use local
+# filesystem storage this phase (Supabase Storage is a later step).
 application_service = ApplicationService(
-    _candidate_repo,
-    _application_repo,
-    _resume_repo,
+    make_candidate_repo(),
+    make_application_repo(),
+    make_resume_repo(),
     LocalStorage(),
     blueprint_service,
 )

@@ -33,9 +33,7 @@ def _candidate_name(candidate_id: str) -> str | None:
 
 
 def _all_applications() -> list:
-    # The application repository is keyed by id; read its values directly (no
-    # global list accessor this phase, mirroring shared_context's reads).
-    return list(application_service._applications._applications.values())
+    return application_service.list_all_applications()
 
 
 def _current_score(application_id: str) -> float | None:

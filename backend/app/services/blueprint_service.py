@@ -11,11 +11,10 @@ from app.domain.validation import validate_blueprint
 from app.repositories.blueprint_repository import (
     BlueprintRepository,
     BlueprintVersion,
-    InMemoryBlueprintRepository,
-    InMemoryJobRepository,
     Job,
     JobRepository,
 )
+from app.repositories.factory import make_blueprint_repo, make_job_repo
 
 
 class ValidationError(Exception):
@@ -59,8 +58,8 @@ class BlueprintService:
         return self._blueprints.get_version(job_id, version_no)
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed service in a later phase.
-_job_repo = InMemoryJobRepository()
-_blueprint_repo = InMemoryBlueprintRepository(_job_repo)
+# Shared module-level singleton. The factory returns Postgres-backed repos when
+# DATABASE_URL is set, otherwise in-memory (the default; used by the test suite).
+_job_repo = make_job_repo()
+_blueprint_repo = make_blueprint_repo(_job_repo)
 blueprint_service = BlueprintService(_job_repo, _blueprint_repo)

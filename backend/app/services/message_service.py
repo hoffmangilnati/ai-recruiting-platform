@@ -16,6 +16,7 @@ from app.domain.message import (
     STATUS_SENT,
     CandidateMessage,
 )
+from app.repositories.factory import make_message_repo
 from app.repositories.message_repository import InMemoryMessageRepository
 from app.services.application_service import application_service
 from app.services.audit_service import audit_service
@@ -110,7 +111,5 @@ class MessageService:
         return saved
 
 
-# Shared in-memory singleton for this phase (single process). Replaced by a
-# Supabase-backed repository in a later phase.
-_message_repo = InMemoryMessageRepository()
-message_service = MessageService(_message_repo)
+# Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
+message_service = MessageService(make_message_repo())
