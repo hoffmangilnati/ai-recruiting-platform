@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>מועמדים | ניהול גיוס</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/admin.css" />
+  </head>
+  <body>
+    <main class="container admin">
+      <header class="page-head">
+        <div>
+          <h1>מועמדים</h1>
+          <p class="lead">רשימת המועמדים, הסטטוס והציון הנוכחי לכל אחד.</p>
+        </div>
+      </header>
+
+      <section id="candidates" aria-live="polite" aria-busy="true">
+        <!-- מצבי טעינה / ריק / שגיאה / טבלה מוזרקים על ידי admin-candidates.js -->
+      </section>
+    </main>
+
+    <script type="module" src="../js/admin-candidates.js"></script>
+  </body>
+</html>

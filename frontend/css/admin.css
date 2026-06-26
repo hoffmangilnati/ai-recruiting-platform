@@ -1,0 +1,394 @@
+/* Admin-facing styles (SPEC 14): business management tool — tables, cards,
+   status badges, denser information. RTL. Extends css/styles.css (base reset,
+   .container, variables). Kept dependency-free, mirrors the candidate palette
+   tokens for a consistent visual language with a more businesslike tone. */
+
+:root {
+  --a-primary: #2f6f78;
+  --a-primary-dark: #245761;
+  --a-surface: #ffffff;
+  --a-bg-subtle: #f1f3f5;
+  --a-border: #e2e6ea;
+  --a-muted: #5b6470;
+  --a-text: #1a1a2e;
+  --a-error: #b3261e;
+  --a-success: #1f7a4d;
+  --a-warning: #8a6100;
+  --a-info: #245761;
+  --a-radius: 10px;
+  --a-shadow: 0 1px 3px rgba(26, 26, 46, 0.08), 0 6px 18px rgba(26, 26, 46, 0.04);
+}
+
+.admin {
+  max-width: 1100px;
+  line-height: 1.55;
+}
+
+/* --- Page header --- */
+.admin .page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.admin .page-head h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.admin .lead {
+  margin: 0.2rem 0 0;
+  color: var(--a-muted);
+}
+
+.admin .back-link {
+  display: inline-block;
+  color: var(--a-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.admin .back-link:hover {
+  text-decoration: underline;
+}
+
+/* --- Data table --- */
+.table-wrap {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  box-shadow: var(--a-shadow);
+  overflow-x: auto;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.data thead th {
+  text-align: start;
+  font-weight: 600;
+  color: var(--a-muted);
+  background: var(--a-bg-subtle);
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--a-border);
+  white-space: nowrap;
+}
+
+table.data tbody td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--a-border);
+  vertical-align: middle;
+}
+
+table.data tbody tr:last-child td {
+  border-bottom: none;
+}
+
+table.data tbody tr.row-link {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+table.data tbody tr.row-link:hover,
+table.data tbody tr.row-link:focus-within {
+  background: var(--a-bg-subtle);
+}
+
+table.data a.cell-link {
+  color: var(--a-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+table.data a.cell-link:hover {
+  text-decoration: underline;
+}
+
+table.data .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+table.data .muted {
+  color: var(--a-muted);
+}
+
+/* --- Status badges (SPEC 14: a badge per candidate status) --- */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badge-neutral {
+  background: var(--a-bg-subtle);
+  color: var(--a-muted);
+  border-color: var(--a-border);
+}
+
+.badge-info {
+  background: rgba(36, 87, 97, 0.1);
+  color: var(--a-info);
+  border-color: rgba(36, 87, 97, 0.25);
+}
+
+.badge-progress {
+  background: rgba(47, 111, 120, 0.1);
+  color: var(--a-primary-dark);
+  border-color: rgba(47, 111, 120, 0.25);
+}
+
+.badge-warning {
+  background: rgba(138, 97, 0, 0.12);
+  color: var(--a-warning);
+  border-color: rgba(138, 97, 0, 0.3);
+}
+
+.badge-success {
+  background: rgba(31, 122, 77, 0.12);
+  color: var(--a-success);
+  border-color: rgba(31, 122, 77, 0.3);
+}
+
+.badge-error {
+  background: rgba(179, 38, 30, 0.1);
+  color: var(--a-error);
+  border-color: rgba(179, 38, 30, 0.3);
+}
+
+/* --- Cards --- */
+.card {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  box-shadow: var(--a-shadow);
+  padding: 1.25rem 1.4rem;
+}
+
+.card + .card {
+  margin-top: 1.25rem;
+}
+
+.card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+
+.card h3 {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+/* --- Definition grid (candidate info) --- */
+.def-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem 1.5rem;
+  margin: 0;
+}
+
+.def-grid div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.def-grid dt {
+  font-size: 0.8rem;
+  color: var(--a-muted);
+  font-weight: 600;
+}
+
+.def-grid dd {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+/* --- Score summary (screening report) --- */
+.score-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.score-box {
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  padding: 0.8rem 1rem;
+  text-align: center;
+}
+
+.score-box .label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--a-muted);
+  font-weight: 600;
+}
+
+.score-box .value {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-box.total {
+  background: rgba(47, 111, 120, 0.08);
+  border-color: rgba(47, 111, 120, 0.25);
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+/* --- Indicator lists (strengths / weaknesses / gaps) --- */
+.lists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.2rem;
+}
+
+.list-block h3 {
+  margin: 0 0 0.4rem;
+}
+
+.tag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.tag-list li {
+  padding-inline-start: 1.1rem;
+  position: relative;
+  color: var(--a-text);
+}
+
+.tag-list li::before {
+  content: "•";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--a-muted);
+}
+
+.tag-list.is-empty {
+  color: var(--a-muted);
+}
+
+/* --- Reason codes --- */
+.code-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.code-chip {
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-border);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.85rem;
+  font-family: ui-monospace, "Segoe UI Mono", monospace;
+}
+
+/* --- Quotes --- */
+.quote-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.quote-list blockquote {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-inline-start: 3px solid var(--a-primary);
+  background: var(--a-bg-subtle);
+  border-radius: 0 var(--a-radius) var(--a-radius) 0;
+  color: var(--a-text);
+}
+
+/* --- Shared states (loading / empty / error) — shared with candidate.css --- */
+.state {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius);
+  box-shadow: var(--a-shadow);
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.state-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.state-msg {
+  margin: 0.5rem 0 0;
+  color: var(--a-muted);
+}
+
+.state.loading::before {
+  content: "";
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto 1rem;
+  border: 3px solid var(--a-border);
+  border-top-color: var(--a-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state.loading::before {
+    animation: none;
+  }
+}
+
+.section-note {
+  margin: 0;
+  color: var(--a-muted);
+  font-size: 0.9rem;
+}
+
+/* --- Mobile --- */
+@media (max-width: 640px) {
+  .container {
+    padding: 1.25rem 1rem;
+  }
+
+  table.data {
+    font-size: 0.9rem;
+  }
+}
