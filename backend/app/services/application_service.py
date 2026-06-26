@@ -132,6 +132,14 @@ class ApplicationService:
         )
         return application
 
+    def get_application(self, application_id: str) -> Application | None:
+        return self._applications.get(application_id)
+
+    def set_status(self, application_id: str, status: str) -> Application | None:
+        # Used by the pipeline (screening / interview / final decision) to drive
+        # the Candidate Lifecycle (SPEC appendix א'); intake never calls this.
+        return self._applications.set_status(application_id, status)
+
     def get_state(self, application_id: str) -> dict | None:
         application = self._applications.get(application_id)
         if application is None:

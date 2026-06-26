@@ -6,6 +6,7 @@ copies so callers can never alter persisted state.
 """
 import copy
 import uuid
+from dataclasses import replace
 from datetime import datetime, timezone
 
 from app.domain.candidate import Application, Candidate, Resume
@@ -72,6 +73,15 @@ class InMemoryApplicationRepository:
     def get(self, application_id: str) -> Application | None:
         application = self._applications.get(application_id)
         return copy.deepcopy(application) if application is not None else None
+
+    def set_status(self, application_id: str, status: str) -> Application | None:
+        # Immutable status transition: replace the stored frozen Application.
+        application = self._applications.get(application_id)
+        if application is None:
+            return None
+        updated = replace(application, status=status)
+        self._applications[application_id] = updated
+        return copy.deepcopy(updated)
 
     def list_by_job(self, job_id: str) -> list[Application]:
         return [

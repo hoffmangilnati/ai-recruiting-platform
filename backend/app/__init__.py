@@ -5,6 +5,7 @@ from .config import Config
 from .routes.admin_blueprints import admin_blueprints_bp
 from .routes.admin_candidates import admin_candidates_bp
 from .routes.admin_jobs import admin_jobs_bp
+from .routes.admin_review import admin_review_bp
 from .routes.applications import applications_bp
 from .routes.health import health_bp
 from .routes.interviews import interviews_bp
@@ -25,6 +26,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(public_jobs_bp)
     app.register_blueprint(applications_bp)
     app.register_blueprint(admin_candidates_bp)
+    app.register_blueprint(admin_review_bp)
     app.register_blueprint(interviews_bp)
 
     @app.errorhandler(500)

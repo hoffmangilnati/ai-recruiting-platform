@@ -382,6 +382,74 @@ table.data .muted {
   font-size: 0.9rem;
 }
 
+/* --- Buttons / decision actions (Final Review, HITL #3) --- */
+.btn {
+  display: inline-block;
+  padding: 0.6rem 1.3rem;
+  border: 1px solid transparent;
+  border-radius: var(--a-radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--a-success);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--a-error);
+  color: #fff;
+}
+
+.btn:hover {
+  opacity: 0.92;
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(47, 111, 120, 0.4);
+  outline-offset: 2px;
+}
+
+.decision-actions {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--a-border);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.btn-row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* --- Interview transcript --- */
+.transcript {
+  margin: 0.6rem 0 0;
+  padding-inline-start: 1.2rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.transcript .q {
+  margin: 0;
+  font-weight: 600;
+}
+
+.transcript .a {
+  margin: 0.2rem 0 0;
+  color: var(--a-text);
+}
+
+.transcript .a.no-answer {
+  color: var(--a-muted);
+  font-style: italic;
+}
+
 /* --- Mobile --- */
 @media (max-width: 640px) {
   .container {

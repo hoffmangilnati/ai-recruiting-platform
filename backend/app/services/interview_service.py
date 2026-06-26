@@ -104,6 +104,11 @@ class InterviewService:
     def get_interview(self, interview_id: str) -> Interview | None:
         return self._interviews.get(interview_id)
 
+    def get_by_application_and_stage(
+        self, application_id: str, stage: str
+    ) -> Interview | None:
+        return self._interviews.get_by_application_and_stage(application_id, stage)
+
     def set_status(self, interview_id: str, status: str) -> Interview | None:
         # Used by the evaluation step to move through Evaluation In Progress ->
         # Evaluated (SPEC appendix ב'); the candidate transitions never call this.
