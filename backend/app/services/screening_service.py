@@ -24,6 +24,7 @@ from app.domain.candidate import Application
 from app.domain.screening import ScreeningReport
 from app.repositories.screening_repository import InMemoryScreeningRepository
 from app.services.application_service import application_service
+from app.services.audit_service import audit_service
 from app.services.blueprint_service import blueprint_service
 from app.services.decision_engine import aggregate_screening
 from app.services.screening_engine import FakeScreeningEngine, ScreeningEngine
@@ -77,6 +78,18 @@ class ScreeningService:
             created_at=_now(),
         )
         saved = self._reports.save_report(report)
+
+        audit_service.record(
+            application_id,
+            "screening",
+            "screening_completed",
+            detail={
+                "total_score": decision["total_score"],
+                "recommendation": decision["recommendation"],
+                "hard_gate_failed": decision["hard_gate_failed"],
+                "confidence": decision["confidence"],
+            },
+        )
 
         # The hard gate auto-rejects before interview; otherwise a human reviews.
         # A positive AI recommendation never auto-promotes (SPEC decisions).

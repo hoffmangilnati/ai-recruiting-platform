@@ -404,6 +404,35 @@ table.data .muted {
   color: #fff;
 }
 
+.btn-secondary {
+  background: var(--a-bg-subtle);
+  color: var(--a-text);
+  border-color: var(--a-border);
+}
+
+/* --- Candidate message (draft / sent) --- */
+.message-edit {
+  font: inherit;
+  font-size: 0.98rem;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--a-border);
+  border-radius: 8px;
+  resize: vertical;
+  margin: 0.6rem 0;
+  line-height: 1.6;
+}
+
+.message-body {
+  white-space: pre-wrap;
+  font: inherit;
+  background: var(--a-bg-subtle);
+  border: 1px solid var(--a-border);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin: 0.6rem 0 0;
+}
+
 .btn:hover {
   opacity: 0.92;
 }

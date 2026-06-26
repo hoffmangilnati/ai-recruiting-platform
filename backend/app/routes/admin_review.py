@@ -17,6 +17,7 @@ from app.services.blueprint_service import blueprint_service
 from app.services.final_decision_service import FinalDecisionError, final_decision_service
 from app.services.interview_evaluation_service import interview_evaluation_service
 from app.services.interview_service import interview_service, transcript
+from app.services.message_service import message_service
 from app.services.screening_service import screening_service
 
 admin_review_bp = Blueprint("admin_review", __name__)
@@ -78,6 +79,18 @@ def _screening_dict(report) -> dict | None:
     }
 
 
+def _message_dict(message) -> dict | None:
+    if message is None:
+        return None
+    return {
+        "type": message.type,
+        "body": message.body,
+        "status": message.status,
+        "sent_by": message.sent_by,
+        "sent_at": message.sent_at,
+    }
+
+
 def _final_dict(decision) -> dict | None:
     if decision is None:
         return None
@@ -124,6 +137,7 @@ def final_review(application_id):
         "final_decision": _final_dict(
             final_decision_service.get_final_decision(application_id)
         ),
+        "message": _message_dict(message_service.get_message(application_id)),
     }
     return jsonify(bundle), 200
 

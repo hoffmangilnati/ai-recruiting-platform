@@ -145,6 +145,85 @@ async function decide(applicationId, decision) {
   }
 }
 
+// --- candidate message (draft -> edit -> send) -----------------------------
+
+function renderMessageCard(applicationId, decision, message) {
+  // Only meaningful once a final outcome exists (accepted / rejected).
+  if (!decision || decision.outcome === "borderline") return null;
+
+  const card = el("section", "card");
+  card.appendChild(el("h2", undefined, "הודעה למועמד"));
+
+  if (message && message.status === "sent") {
+    card.appendChild(el("span", "badge badge-success", "נשלחה"));
+    const body = el("pre", "message-body");
+    body.textContent = message.body;
+    card.appendChild(body);
+    return card;
+  }
+
+  if (!message) {
+    card.appendChild(
+      el("p", "section-note", "טרם נוצרה טיוטה. צרו טיוטה לאישור ושליחה.")
+    );
+    const gen = el("button", "btn btn-primary", "יצירת טיוטה");
+    gen.type = "button";
+    gen.addEventListener("click", () => generateDraft(applicationId));
+    card.appendChild(gen);
+    return card;
+  }
+
+  // Draft: editable body + send / regenerate.
+  const typeLabel = message.type === "accept" ? "קבלה" : "דחייה";
+  card.appendChild(el("p", "section-note", `סוג ההודעה: ${typeLabel}`));
+  const textarea = el("textarea", "message-edit");
+  textarea.rows = 8;
+  textarea.value = message.body;
+  card.appendChild(textarea);
+
+  const row = el("div", "btn-row");
+  const send = el("button", "btn btn-primary", "אישור ושליחה");
+  send.type = "button";
+  send.addEventListener("click", () => sendMessage(applicationId, textarea.value));
+  const regen = el("button", "btn btn-secondary", "יצירה מחדש");
+  regen.type = "button";
+  regen.addEventListener("click", () => generateDraft(applicationId));
+  row.appendChild(send);
+  row.appendChild(regen);
+  card.appendChild(row);
+  return card;
+}
+
+async function generateDraft(applicationId) {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/admin/applications/${encodeURIComponent(applicationId)}/message`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await load();
+  } catch (err) {
+    showState("error", "לא הצלחנו ליצור טיוטה", "נסו שוב בעוד רגע.");
+  }
+}
+
+async function sendMessage(applicationId, body) {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/admin/applications/${encodeURIComponent(applicationId)}/message/send`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body }),
+      }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await load();
+  } catch (err) {
+    showState("error", "לא הצלחנו לשלוח את ההודעה", "נסו שוב בעוד רגע.");
+  }
+}
+
 // --- candidate / screening / interview cards -------------------------------
 
 function renderCandidateCard(candidate, application) {
@@ -234,6 +313,8 @@ async function load() {
 
     content.replaceChildren();
     content.appendChild(renderDecisionCard(id, data.final_decision));
+    const messageCard = renderMessageCard(id, data.final_decision, data.message);
+    if (messageCard) content.appendChild(messageCard);
     content.appendChild(renderCandidateCard(data.candidate, data.application));
     content.appendChild(renderScreeningCard(data.screening_report));
     for (const interview of data.interviews || []) {

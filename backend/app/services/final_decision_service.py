@@ -18,6 +18,7 @@ from app.repositories.decision_repository import (
     InMemoryHumanDecisionRepository,
 )
 from app.services.application_service import application_service
+from app.services.audit_service import audit_service
 from app.services.blueprint_service import blueprint_service
 from app.services.decision_engine import (
     DECIDED_HUMAN,
@@ -140,6 +141,20 @@ class FinalDecisionService:
         )
         saved = self._finals.save(decision)
         self._apply_outcome_status(application_id, result["outcome"])
+
+        audit_service.record(
+            application_id,
+            "final",
+            "final_decision",
+            detail={
+                "outcome": result["outcome"],
+                "decided_by": result["decided_by"],
+                "final_score": result["final_score"],
+                "confidence": result["confidence"],
+                "partial_info": result["partial_info"],
+                "stage_scores": stage_scores,
+            },
+        )
         return saved
 
     def record_human_decision(
@@ -167,6 +182,13 @@ class FinalDecisionService:
             replace(existing, outcome=outcome, decided_by=DECIDED_HUMAN)
         )
         self._apply_outcome_status(application_id, outcome)
+
+        audit_service.record(
+            application_id,
+            "final",
+            "human_decision",
+            detail={"decision": decision, "admin_id": admin_id, "outcome": outcome},
+        )
         return saved
 
     def get_final_decision(self, application_id: str) -> FinalDecision | None:

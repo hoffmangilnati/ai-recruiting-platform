@@ -13,6 +13,7 @@ from app.domain.evaluation import AgentEvaluation
 from app.domain.interview import DELIVERED_STATUSES, EVALUATED, EVALUATION_IN_PROGRESS
 from app.repositories.interview_repository import InMemoryEvaluationRepository
 from app.services.application_service import application_service
+from app.services.audit_service import audit_service
 from app.services.interview_engine import FakeInterviewEngine, InterviewEngine
 from app.services.interview_service import interview_service, transcript
 from app.services.shared_context import build_shared_context
@@ -58,6 +59,23 @@ class InterviewEvaluationService:
 
         saved = self._evaluations.save_for_interview(interview_id, evaluations)
         interview_service.set_status(interview_id, EVALUATED)
+
+        audit_service.record(
+            interview.application_id,
+            interview.stage,
+            "interview_evaluated",
+            crew=saved[0].crew_name if saved else None,
+            detail={
+                "agents": [
+                    {
+                        "agent": e.agent_name,
+                        "overall_score": e.overall_score,
+                        "partial": e.partial,
+                    }
+                    for e in saved
+                ]
+            },
+        )
         return saved
 
     def get_evaluations(self, interview_id: str) -> list[AgentEvaluation]:
