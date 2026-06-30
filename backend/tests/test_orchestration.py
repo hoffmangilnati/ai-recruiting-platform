@@ -8,9 +8,15 @@ answered in real time, well within the 3-minute window.
 from app.services.application_service import application_service
 from app.services.blueprint_service import blueprint_service
 from app.services.final_decision_service import final_decision_service
+from app.services.interview_engine import RealCrewInterviewEngine
 from app.services.interview_service import interview_service
 from app.services.message_service import message_service
-from app.services.orchestration_service import orchestration_service
+from app.services.orchestration_service import (
+    _interview_engine,
+    _screening_engine,
+    orchestration_service,
+)
+from app.services.screening_engine import RealCrewScreeningEngine
 from app.services.screening_service import REJECTED_AFTER_SCREENING
 
 _ANSWER = "this is a fairly detailed answer with plenty of words"
@@ -106,3 +112,23 @@ def test_advance_is_idempotent_while_awaiting_candidate():
 
     assert again["interview_id"] == interview_id
     assert _status(app_id) == "First Interview In Progress"
+
+
+def test_screening_engine_defaults_to_fake_without_llm_api_key(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    assert _screening_engine() is None
+
+
+def test_screening_engine_is_real_when_llm_api_key_set(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    assert isinstance(_screening_engine(), RealCrewScreeningEngine)
+
+
+def test_interview_engine_defaults_to_fake_without_llm_api_key(monkeypatch):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    assert _interview_engine() is None
+
+
+def test_interview_engine_is_real_when_llm_api_key_set(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    assert isinstance(_interview_engine(), RealCrewInterviewEngine)

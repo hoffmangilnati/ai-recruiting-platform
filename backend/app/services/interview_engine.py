@@ -17,18 +17,19 @@ Two interchangeable implementations behind one ``InterviewEngine``:
 Anti-bias (SPEC section 0): evaluation is on professional fit only; the real
 agents' prompts forbid using any protected attribute.
 """
-import os
 from abc import ABC, abstractmethod
 
 from app.domain.evaluation import SCORE_MAX, SCORE_MIN, AgentEvaluation, RubricScore
 from app.domain.interview import Interview
-
-DEFAULT_LLM_MODEL = "claude-sonnet-4-6"
-
-ANTI_BIAS_RULE = (
-    "Evaluate professional fit ONLY. You MUST NOT consider or mention age, "
-    "gender, religion, nationality, origin, family or medical status, "
-    "disability, sexual orientation, pregnancy, or any other protected attribute."
+from app.services.llm_common import (
+    ANTI_BIAS_RULE,
+    UNTRUSTED_DATA_NOTICE,
+    call_with_retries,
+    resolve_api_key,
+    resolve_max_retries,
+    resolve_model,
+    resolve_timeout_seconds,
+    sanitize_context_for_llm,
 )
 
 # Stage -> the two equal-weight agents (name, display role) and the crew name.
@@ -144,14 +145,23 @@ class RealCrewInterviewEngine(InterviewEngine):
     ``AgentEvaluation``. Not exercised by the test suite.
     """
 
-    def __init__(self, model: str | None = None, api_key: str | None = None) -> None:
-        self._model = model or os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
-        self._api_key = api_key or os.environ.get("LLM_API_KEY")
+    def __init__(
+        self,
+        model: str | None = None,
+        api_key: str | None = None,
+        timeout_seconds: int | None = None,
+        max_retries: int | None = None,
+    ) -> None:
+        self._model = resolve_model(model)
+        self._api_key = resolve_api_key(api_key)
+        self._timeout_seconds = resolve_timeout_seconds(timeout_seconds)
+        self._max_retries = resolve_max_retries(max_retries)
 
     def evaluate(
         self, interview: Interview, shared_context: dict
     ) -> tuple[AgentEvaluation, AgentEvaluation]:
         import json
+        import os
 
         from crewai import Agent, Crew, Task
 
@@ -179,29 +189,48 @@ class RealCrewInterviewEngine(InterviewEngine):
             }
             for item in items
         ]
-        agent = Agent(
-            role=role,
-            goal="Evaluate the candidate's interview answers against the rubric.",
-            backstory=f"You are an impartial {role} for Crew evaluation. " + ANTI_BIAS_RULE,
-            llm=llm,
-            verbose=False,
-        )
-        task = Task(
-            description=(
-                "Evaluate the answers strictly on professional fit using the "
-                "rubric. " + ANTI_BIAS_RULE + " Return ONLY a JSON object with keys: "
-                "overall_score (1-5 number), reasoning (string), confidence (0-1 "
-                "number), reason_codes (list), rubric_scores (list of objects with "
-                "blueprint_question_id, criterion_name, score (1-5), reasoning, "
-                "positive_indicators (list), negative_indicators (list), quotes "
-                "(list)).\n\n"
-                f"Questions and answers:\n{json.dumps(qa, ensure_ascii=False)}\n\n"
-                f"Shared Context:\n{json.dumps(shared_context, ensure_ascii=False)}"
-            ),
-            expected_output="A single JSON object matching the requested keys.",
-            agent=agent,
-        )
-        result = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
+        context = sanitize_context_for_llm(shared_context)
+        # resume_text/transcript/answers are candidate-authored; everything
+        # else left in context (job, criteria, rubrics, blueprint) is
+        # admin-authored and stays outside the untrusted-data delimiter.
+        untrusted = {
+            "answers": qa,
+            "resume_text": context.pop("resume_text", ""),
+            "transcript": context.pop("transcript", ""),
+        }
+
+        def build_and_run():
+            # Rebuilt fresh per attempt so a retry never reuses a failed run's state.
+            agent = Agent(
+                role=role,
+                goal="Evaluate the candidate's interview answers against the rubric.",
+                backstory=f"You are an impartial {role} for Crew evaluation. " + ANTI_BIAS_RULE,
+                llm=llm,
+                verbose=False,
+                max_execution_time=self._timeout_seconds,
+            )
+            task = Task(
+                description=(
+                    "Evaluate the answers strictly on professional fit using the "
+                    "rubric. " + ANTI_BIAS_RULE + " " + UNTRUSTED_DATA_NOTICE
+                    + " Return ONLY a JSON object with keys: "
+                    "overall_score (1-5 number), reasoning (string), confidence (0-1 "
+                    "number), reason_codes (list), rubric_scores (list of objects with "
+                    "blueprint_question_id, criterion_name, score (1-5), reasoning, "
+                    "positive_indicators (list), negative_indicators (list), quotes "
+                    "(list)).\n\n"
+                    f"Context (job, requirements, rubric):\n"
+                    f"{json.dumps(context, ensure_ascii=False)}\n\n"
+                    f"Candidate answers, resume, and transcript:\n<CANDIDATE_INPUT>\n"
+                    f"{json.dumps(untrusted, ensure_ascii=False)}\n</CANDIDATE_INPUT>"
+                ),
+                expected_output="A single JSON object matching the requested keys.",
+                agent=agent,
+            )
+            run_crew = Crew(agents=[agent], tasks=[task], verbose=False)
+            return run_crew.kickoff()
+
+        result = call_with_retries(build_and_run, self._max_retries)
         return self._parse(name, crew, interview.stage, str(result), json, items)
 
     @staticmethod

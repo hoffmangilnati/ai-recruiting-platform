@@ -58,13 +58,21 @@ class ScreeningService:
             raise ScreeningError("application not found")
 
         # Move to in-progress before running the agents (SPEC appendix א').
+        prior_status = application.status
         self._set_status(application, SCREENING_IN_PROGRESS)
 
         shared_context = build_shared_context(application)
         version = blueprint_service.get_active_blueprint(application.job_id)
         blueprint_payload = version.payload if version is not None else {}
 
-        hr, senior = (engine or FakeScreeningEngine()).screen(shared_context)
+        try:
+            hr, senior = (engine or FakeScreeningEngine()).screen(shared_context)
+        except Exception:
+            # Don't strand the application in "in progress" (which would block
+            # retrying); restore the prior status, mirroring
+            # interview_evaluation_service's same failure-recovery pattern.
+            self._set_status(application, prior_status)
+            raise
         decision = aggregate_screening(hr, senior, blueprint_payload)
 
         report = ScreeningReport(

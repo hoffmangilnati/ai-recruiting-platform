@@ -11,12 +11,18 @@ import pytest
 from app.domain.screening import RECOMMEND_CONTINUE, RECOMMEND_REJECT
 from app.services.application_service import application_service
 from app.services.blueprint_service import blueprint_service
+from app.services.screening_engine import ScreeningEngine
 from app.services.screening_service import (
     AWAITING_HUMAN_REVIEW_1,
     REJECTED_AFTER_SCREENING,
     ScreeningError,
     screening_service,
 )
+
+
+class _FailingEngine(ScreeningEngine):
+    def screen(self, shared_context):
+        raise RuntimeError("LLM call failed")
 
 
 def _payload(must_have: list[str]) -> dict:
@@ -131,6 +137,19 @@ def test_run_screening_confidence_is_inter_agent_agreement():
 def test_run_screening_unknown_application_raises():
     with pytest.raises(ScreeningError):
         screening_service.run_screening("does-not-exist")
+
+
+def test_run_screening_restores_status_when_engine_fails():
+    application_id = _make_application(
+        must_have=["Python"], resume_text="Python everywhere."
+    )
+
+    with pytest.raises(RuntimeError, match="LLM call failed"):
+        screening_service.run_screening(application_id, engine=_FailingEngine())
+
+    # Not stranded in "Resume Screening In Progress" — the next advance() can retry.
+    assert _status(application_id) == "Applied"
+    assert screening_service.get_report(application_id) is None
 
 
 def test_get_report_returns_saved_report_and_none_when_absent():

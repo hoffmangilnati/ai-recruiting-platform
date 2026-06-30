@@ -41,9 +41,19 @@ psql "$DATABASE_URL" -f backend/db/schema.sql
 - **Migrations are forward-only.** Re-running `0001` on a database that already has the
   tables will error (tables already exist) — that is expected. To re-apply on a throwaway
   database, drop the tables first.
-- **RLS is enabled** on every table, but **no policies are defined yet**. With RLS on and no
-  policies, non-service-role clients are denied all access; the backend uses the Supabase
-  service key. Access policies (`super` vs `hiring_manager` RBAC) are added in a later phase
-  (P7 hardening, SPEC sections 18 / 20).
-- This phase uses an in-memory repository in the app; no runtime DB integration yet. The
-  Supabase implementation is a later phase.
+- **RLS is enabled and policy-backed (P7 hardening, `migrations/0006_app_role_and_rls.sql`).**
+  The backend connects as a dedicated, non-superuser `app_backend` Postgres role (provisioned
+  via `provision_app_role.py`) instead of the `postgres` superuser — the superuser connection
+  used until P7 bypassed RLS entirely regardless of policies. Every table has one explicit
+  `app_backend_full_access` policy; no other role can read or write any table. Per-admin
+  `super` vs `hiring_manager` RBAC (real Supabase Auth, multiple authenticated identities) is
+  still out of MVP scope (PLAN.md decision #7) — `app_backend` is the single role the backend
+  uses for all its own DB access, which is what today's single shared-admin-token auth model
+  (`app/auth.py`) actually needs.
+- **Adding a new table?** `0006_app_role_and_rls.sql`'s default-privileges grant covers future
+  tables automatically, but its RLS policy loop does not — a new RLS-enabled table with no
+  policy denies `app_backend` too (fails closed, but breaks the app). Add a matching
+  `create policy app_backend_full_access on public.<table> for all to app_backend using (true)
+  with check (true);` in the same migration that creates the table.
+- The app uses in-memory repositories by default (`DATABASE_URL` unset); setting it switches
+  the factory (`app/repositories/factory.py`) to the Postgres-backed repositories.

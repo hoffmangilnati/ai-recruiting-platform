@@ -17,7 +17,6 @@ Anti-bias (SPEC section 0): screening evaluates professional fit only. The real
 agents' system prompts forbid using age, gender, religion, nationality, origin,
 family/medical status, disability, pregnancy, or any protected attribute.
 """
-import os
 from abc import ABC, abstractmethod
 
 from app.domain.screening import (
@@ -27,16 +26,15 @@ from app.domain.screening import (
     SCORE_MIN,
     AgentScreening,
 )
-
-# Default model id; overridden by the LLM_MODEL env var (SPEC 19).
-DEFAULT_LLM_MODEL = "claude-sonnet-4-6"
-
-# Anti-bias clause injected into every real agent system prompt (SPEC section 0).
-ANTI_BIAS_RULE = (
-    "Evaluate professional fit ONLY. You MUST NOT consider or mention age, "
-    "gender, religion, nationality, origin, family or medical status, "
-    "disability, sexual orientation, pregnancy, or any other protected "
-    "attribute. Any such attribute in the resume must be ignored entirely."
+from app.services.llm_common import (
+    ANTI_BIAS_RULE,
+    UNTRUSTED_DATA_NOTICE,
+    call_with_retries,
+    resolve_api_key,
+    resolve_max_retries,
+    resolve_model,
+    resolve_timeout_seconds,
+    sanitize_context_for_llm,
 )
 
 
@@ -139,16 +137,23 @@ class RealCrewScreeningEngine(ScreeningEngine):
     """
 
     def __init__(
-        self, model: str | None = None, api_key: str | None = None
+        self,
+        model: str | None = None,
+        api_key: str | None = None,
+        timeout_seconds: int | None = None,
+        max_retries: int | None = None,
     ) -> None:
-        self._model = model or os.environ.get("LLM_MODEL", DEFAULT_LLM_MODEL)
-        self._api_key = api_key or os.environ.get("LLM_API_KEY")
+        self._model = resolve_model(model)
+        self._api_key = resolve_api_key(api_key)
+        self._timeout_seconds = resolve_timeout_seconds(timeout_seconds)
+        self._max_retries = resolve_max_retries(max_retries)
 
     def screen(
         self, shared_context: dict
     ) -> tuple[AgentScreening, AgentScreening]:
         # Lazy imports: this module must import without crewai/anthropic present.
         import json
+        import os
 
         from crewai import Agent, Crew, Task
 
@@ -156,21 +161,30 @@ class RealCrewScreeningEngine(ScreeningEngine):
             raise RuntimeError("LLM_API_KEY is not configured")
         os.environ.setdefault("ANTHROPIC_API_KEY", self._api_key)
         llm = f"anthropic/{self._model}"
+        context = sanitize_context_for_llm(shared_context)
 
-        hr_agent = Agent(
+        hr = self._run_agent(
+            Agent,
+            Crew,
+            Task,
+            json,
+            llm,
             role="HR Screening Agent",
             goal=(
                 "Assess overall fit, resume quality, employment continuity, "
                 "communication and motivation indicators, gaps, and initial "
                 "coverage of the must-have requirements."
             ),
-            backstory=(
-                "You are an impartial HR screener for Crew #1. " + ANTI_BIAS_RULE
-            ),
-            llm=llm,
-            verbose=False,
+            backstory="You are an impartial HR screener for Crew #1. " + ANTI_BIAS_RULE,
+            name="hr",
+            context=context,
         )
-        senior_agent = Agent(
+        senior = self._run_agent(
+            Agent,
+            Crew,
+            Task,
+            json,
+            llm,
             role="Senior Professional Screening Agent",
             goal=(
                 "Analyze professional experience, technological fit, projects, "
@@ -181,37 +195,50 @@ class RealCrewScreeningEngine(ScreeningEngine):
                 "You are an impartial senior professional screener for Crew #1. "
                 + ANTI_BIAS_RULE
             ),
-            llm=llm,
-            verbose=False,
-        )
-
-        hr = self._run_agent(Agent, Crew, Task, hr_agent, "hr", shared_context, json)
-        senior = self._run_agent(
-            Agent, Crew, Task, senior_agent, "senior", shared_context, json
+            name="senior",
+            context=context,
         )
         return hr, senior
 
     def _run_agent(
-        self, Agent, Crew, Task, agent, name: str, shared_context: dict, json
+        self, Agent, Crew, Task, json, llm, role, goal, backstory, name: str, context: dict
     ) -> AgentScreening:
-        # Each agent runs in its own single-agent crew so neither sees the
-        # other's output (independent, equal-weight; SPEC 6, 7.2).
-        task = Task(
-            description=(
-                "Screen this candidate strictly on professional fit using the "
-                "Shared Context below. " + ANTI_BIAS_RULE + " Return ONLY a JSON "
-                "object with keys: score (1-5 number), strengths (list), "
-                "weaknesses (list), gaps (list), missing_must (list), risks "
-                "(list), reason_codes (list), recommendation ('continue' or "
-                "'reject'), explanation (string), confidence (0-1 number), "
-                "quotes (list of verbatim resume excerpts).\n\n"
-                f"Shared Context:\n{json.dumps(shared_context, ensure_ascii=False)}"
-            ),
-            expected_output="A single JSON object matching the requested keys.",
-            agent=agent,
-        )
-        crew = Crew(agents=[agent], tasks=[task], verbose=False)
-        result = crew.kickoff()
+        resume_text = context.get("resume_text", "")
+        rest = {k: v for k, v in context.items() if k != "resume_text"}
+
+        def build_and_run():
+            # Each agent runs in its own single-agent crew so neither sees the
+            # other's output (independent, equal-weight; SPEC 6, 7.2). Rebuilt
+            # fresh per attempt so a retry never reuses a failed run's state.
+            agent = Agent(
+                role=role,
+                goal=goal,
+                backstory=backstory,
+                llm=llm,
+                verbose=False,
+                max_execution_time=self._timeout_seconds,
+            )
+            task = Task(
+                description=(
+                    "Screen this candidate strictly on professional fit using the "
+                    "context and resume below. " + ANTI_BIAS_RULE + " "
+                    + UNTRUSTED_DATA_NOTICE + " Return ONLY a JSON object with keys: "
+                    "score (1-5 number), strengths (list), weaknesses (list), gaps "
+                    "(list), missing_must (list), risks (list), reason_codes (list), "
+                    "recommendation ('continue' or 'reject'), explanation (string), "
+                    "confidence (0-1 number), quotes (list of verbatim resume "
+                    "excerpts).\n\n"
+                    f"Context (job, requirements, rubric):\n"
+                    f"{json.dumps(rest, ensure_ascii=False)}\n\n"
+                    f"Resume:\n<CANDIDATE_INPUT>\n{resume_text}\n</CANDIDATE_INPUT>"
+                ),
+                expected_output="A single JSON object matching the requested keys.",
+                agent=agent,
+            )
+            crew = Crew(agents=[agent], tasks=[task], verbose=False)
+            return crew.kickoff()
+
+        result = call_with_retries(build_and_run, self._max_retries)
         return self._parse(name, str(result), json)
 
     @staticmethod

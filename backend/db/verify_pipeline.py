@@ -3,7 +3,7 @@
 Loads backend/.env (so DATABASE_URL is set BEFORE the services import and build
 their Postgres-backed singletons), runs the full continuous-session pipeline
 against the live Supabase database, asserts the key persisted artifacts, then
-TRUNCATEs all tables to leave the database clean.
+deletes the rows it created to leave the database clean.
 
     python backend/db/verify_pipeline.py
 
@@ -54,19 +54,22 @@ def _answer_all(interview_id: str) -> None:
         state = interview_service.submit_answer(interview_id, ANSWER)
 
 
-def _truncate_all() -> None:
+# Deletes in FK-safe order. Deleting `applications` cascades most child rows
+# (resumes, screening_reports, interviews + their children, agent_evaluations +
+# rubric_scores, final_decisions, human_decisions, candidate_messages,
+# audit_logs) via their `on delete cascade` FKs; the rest have no cascade from
+# applications/jobs, so they're listed explicitly. Uses DELETE (not TRUNCATE):
+# the app_backend role (P7, db/migrations/0006_app_role_and_rls.sql) only has
+# DML grants, not the separate TRUNCATE privilege, matching what the running
+# app actually needs.
+_CLEAN_ORDER = ["applications", "reason_codes", "jobs", "candidates", "admins", "system_events"]
+
+
+def _delete_all() -> None:
     with connection.get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "select tablename from pg_tables where schemaname = 'public'"
-            )
-            tables = [r[0] for r in cur.fetchall()]
-            if tables:
-                cur.execute(
-                    "TRUNCATE "
-                    + ", ".join(f'public."{t}"' for t in tables)
-                    + " RESTART IDENTITY CASCADE"
-                )
+            for table in _CLEAN_ORDER:
+                cur.execute(f'DELETE FROM public."{table}"')
 
 
 def main() -> int:
@@ -116,8 +119,8 @@ def main() -> int:
     print(f"  final outcome={decision.outcome} score={decision.final_score} status={final_status}")
     print(f"  message={'draft' if message else 'none'} ({message.type if message else '-'})")
 
-    _truncate_all()
-    print("PIPELINE OK — Postgres repositories verified end-to-end; DB truncated clean.")
+    _delete_all()
+    print("PIPELINE OK — Postgres repositories verified end-to-end; DB left clean.")
     return 0
 
 

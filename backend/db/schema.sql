@@ -314,3 +314,44 @@ alter table human_decisions enable row level security;
 alter table candidate_messages enable row level security;
 alter table audit_logs enable row level security;
 alter table system_events enable row level security;
+
+-- Least-privilege backend role + real RLS policies (0006, P7 hardening). The
+-- backend is the only client that ever connects directly; this role replaces
+-- the superuser connection used until now. See db/migrations/0006_*.sql.
+do $$
+begin
+  if not exists (select from pg_roles where rolname = 'app_backend') then
+    create role app_backend login;
+  end if;
+end
+$$;
+
+grant usage on schema public to app_backend;
+grant select, insert, update, delete on all tables in schema public to app_backend;
+grant usage, select on all sequences in schema public to app_backend;
+alter default privileges in schema public grant select, insert, update, delete on tables to app_backend;
+alter default privileges in schema public grant usage, select on sequences to app_backend;
+
+do $$
+declare t text;
+begin
+  for t in
+    select tablename from pg_tables
+    where schemaname = 'public'
+      and tablename in (
+        'admins', 'jobs', 'job_blueprint_versions', 'reason_codes',
+        'candidates', 'applications', 'resumes',
+        'screening_reports', 'agent_evaluations',
+        'interviews', 'interview_questions', 'interview_answers', 'interview_transcripts',
+        'rubric_scores', 'final_decisions', 'human_decisions',
+        'candidate_messages', 'audit_logs', 'system_events'
+      )
+  loop
+    execute format('drop policy if exists app_backend_full_access on public.%I', t);
+    execute format(
+      'create policy app_backend_full_access on public.%I for all to app_backend using (true) with check (true)',
+      t
+    );
+  end loop;
+end
+$$;

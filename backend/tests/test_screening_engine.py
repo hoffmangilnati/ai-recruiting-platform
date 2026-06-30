@@ -12,7 +12,7 @@ from app.domain.screening import (
 )
 from app.services.application_service import application_service
 from app.services.blueprint_service import blueprint_service
-from app.services.screening_engine import FakeScreeningEngine
+from app.services.screening_engine import FakeScreeningEngine, RealCrewScreeningEngine
 from app.services.shared_context import build_shared_context
 
 
@@ -167,3 +167,13 @@ def test_fake_engine_no_must_have_found_rejects():
     assert hr.missing_must  # non-empty
     assert hr.recommendation == RECOMMEND_REJECT
     assert senior.recommendation == RECOMMEND_REJECT
+
+
+def test_real_engine_resolves_settings_from_args_over_env(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "env-key")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "99")
+
+    engine = RealCrewScreeningEngine(api_key="explicit-key", timeout_seconds=5)
+
+    assert engine._api_key == "explicit-key"
+    assert engine._timeout_seconds == 5

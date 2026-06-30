@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from app.domain.interview import EVALUATED, PARTIALLY_COMPLETED
 from app.services.application_service import application_service
 from app.services.blueprint_service import blueprint_service
-from app.services.interview_engine import FakeInterviewEngine
+from app.services.interview_engine import FakeInterviewEngine, RealCrewInterviewEngine
 from app.services.interview_evaluation_service import interview_evaluation_service
 from app.services.interview_service import interview_service
 
@@ -131,3 +131,13 @@ def test_executive_stage_uses_manager_and_executive_agents():
 
     assert {e.agent_name for e in evaluations} == {"manager", "executive"}
     assert all(e.crew_name == "executive_interview" for e in evaluations)
+
+
+def test_real_engine_resolves_settings_from_args_over_env(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "env-key")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "99")
+
+    engine = RealCrewInterviewEngine(api_key="explicit-key", timeout_seconds=5)
+
+    assert engine._api_key == "explicit-key"
+    assert engine._timeout_seconds == 5
