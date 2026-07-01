@@ -31,3 +31,6 @@ backend/storage/
 
 # Claude Code local settings (personal, machine-specific paths)
 .claude/settings.local.json
+
+# Superpowers brainstorming companion (local mockup sessions)
+.superpowers/
