@@ -8,7 +8,7 @@ import { API_BASE } from "./config.js";
 
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 60000;
-const CALL_TIMEOUT_MS = 15000;
+const CALL_TIMEOUT_MS = 45000;
 const MAX_CONSECUTIVE_FAILURES = 3;
 
 export async function pollAdvance(applicationId) {
@@ -23,7 +23,10 @@ export async function pollAdvance(applicationId) {
       if (isDone(lastState)) return lastState;
     } catch (err) {
       failures += 1;
-      if (failures >= MAX_CONSECUTIVE_FAILURES) throw err;
+      if (failures >= MAX_CONSECUTIVE_FAILURES) {
+        if (lastState) return lastState;
+        throw err;
+      }
     }
     await sleep(POLL_INTERVAL_MS);
   }
