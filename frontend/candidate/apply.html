@@ -8,10 +8,22 @@
     <link rel="stylesheet" href="../css/candidate.css" />
   </head>
   <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="brand" href="jobs.html">
+          <span class="brand-mark">AI</span>
+          <span>AI Recruiting</span>
+        </a>
+        <nav class="site-nav"><span class="tag">מועמדים</span></nav>
+      </div>
+    </header>
+
     <main class="container candidate">
       <header class="page-head">
         <h1>הגשת מועמדות</h1>
-        <p class="lead">כמה פרטים וקובץ קורות חיים — וזהו. ההגשה לוקחת פחות מדקה.</p>
+        <p class="lead">
+          העלו קורות חיים ונמלא עבורכם את הפרטים — תמיד אפשר לערוך. ההגשה לוקחת פחות מדקה.
+        </p>
       </header>
 
       <!-- מפת דרכים קצרה כדי שהמועמד ידע למה לצפות -->
@@ -37,52 +49,7 @@
       <form id="apply-form" class="form" novalidate>
         <input type="hidden" id="job_id" name="job_id" />
 
-        <fieldset class="form-section">
-          <legend class="form-section-title">פרטים אישיים</legend>
-
-          <div class="field">
-            <label for="full_name">שם מלא <span class="req" aria-hidden="true">*</span></label>
-            <input
-              type="text"
-              id="full_name"
-              name="full_name"
-              autocomplete="name"
-              required
-              aria-describedby="err-full_name"
-            />
-            <span class="field-error" id="err-full_name" aria-live="polite"></span>
-          </div>
-
-          <div class="field">
-            <label for="email">אימייל <span class="req" aria-hidden="true">*</span></label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              autocomplete="email"
-              inputmode="email"
-              required
-              aria-describedby="err-email"
-            />
-            <span class="field-error" id="err-email" aria-live="polite"></span>
-          </div>
-
-          <div class="field">
-            <label for="phone">טלפון <span class="req" aria-hidden="true">*</span></label>
-            <input
-              type="tel"
-              id="phone"
-              name="phone"
-              autocomplete="tel"
-              inputmode="tel"
-              required
-              placeholder="למשל: 050-1234567"
-              aria-describedby="err-phone"
-            />
-            <span class="field-error" id="err-phone" aria-live="polite"></span>
-          </div>
-        </fieldset>
-
+        <!-- קורות חיים קודם: מהעלאתו נמלא אוטומטית את הפרטים האישיים -->
         <fieldset class="form-section">
           <legend class="form-section-title">קורות חיים</legend>
 
@@ -131,6 +98,8 @@
               </div>
             </div>
 
+            <p class="autofill-note" hidden aria-live="polite"></p>
+
             <div class="upload-progress" hidden>
               <div
                 class="upload-progress-bar"
@@ -146,6 +115,54 @@
             </div>
 
             <span class="field-error" id="err-resume" aria-live="polite"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="form-section-title">
+            פרטים אישיים <span class="optional">(נמלא מקורות החיים — בדקו ותקנו)</span>
+          </legend>
+
+          <div class="field">
+            <label for="full_name">שם מלא <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="full_name"
+              name="full_name"
+              autocomplete="name"
+              required
+              aria-describedby="err-full_name"
+            />
+            <span class="field-error" id="err-full_name" aria-live="polite"></span>
+          </div>
+
+          <div class="field">
+            <label for="email">אימייל <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              inputmode="email"
+              required
+              aria-describedby="err-email"
+            />
+            <span class="field-error" id="err-email" aria-live="polite"></span>
+          </div>
+
+          <div class="field">
+            <label for="phone">טלפון <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              autocomplete="tel"
+              inputmode="tel"
+              required
+              placeholder="למשל: 050-1234567"
+              aria-describedby="err-phone"
+            />
+            <span class="field-error" id="err-phone" aria-live="polite"></span>
           </div>
         </fieldset>
 

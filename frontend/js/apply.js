@@ -17,10 +17,15 @@ const dzFileName = dropzone.querySelector(".dropzone-file-name");
 const dzFileSize = dropzone.querySelector(".dropzone-file-size");
 const dzRemove = dropzone.querySelector(".dropzone-remove");
 
+const autofillNote = document.querySelector(".autofill-note");
+
 const progress = document.querySelector(".upload-progress");
 const progressBar = progress.querySelector(".upload-progress-bar");
 const progressFill = progress.querySelector(".upload-progress-fill");
 const progressLabel = progress.querySelector(".upload-progress-label");
+
+// Fields we try to auto-fill from the CV (best-effort, always editable).
+const AUTOFILL_FIELDS = ["full_name", "email", "phone"];
 
 // Must match backend ApplicationService (application_service.py).
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -166,6 +171,10 @@ function clearSelectedFile() {
   dzFile.hidden = true;
   dzPrompt.hidden = false;
   dropzone.dataset.state = "idle";
+  hideAutofillNote();
+  for (const name of AUTOFILL_FIELDS) {
+    form.elements[name]?.classList.remove("is-autofilled");
+  }
 }
 
 // Validate a just-picked file, update the dropzone, and set/clear its error.
@@ -180,7 +189,125 @@ function handleFileSelection(file) {
   }
   setFieldError("resume", "");
   showSelectedFile(file);
+  prefillFromResume(file); // fire-and-forget; best-effort
   return true;
+}
+
+// --- CV auto-fill (best-effort, client-side) ------------------------------
+// Reads text from the uploaded CV and pre-fills empty personal fields. Any
+// failure (offline, blocked CDN, odd file) is swallowed — autofill never
+// blocks the applicant, who can always type the details in.
+
+const EMAIL_RE_EXTRACT = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+
+function setAutofillNote(text, loading) {
+  autofillNote.textContent = text;
+  autofillNote.classList.toggle("is-loading", Boolean(loading));
+  autofillNote.hidden = false;
+}
+
+function hideAutofillNote() {
+  autofillNote.hidden = true;
+  autofillNote.classList.remove("is-loading");
+}
+
+async function extractPdfText(file) {
+  const pdfjs = await import(
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/pdf.min.mjs"
+  );
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4/build/pdf.worker.min.mjs";
+  const data = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjs.getDocument({ data }).promise;
+  let text = "";
+  const pages = Math.min(pdf.numPages, 3); // contact info lives on page 1
+  for (let i = 1; i <= pages; i++) {
+    const content = await (await pdf.getPage(i)).getTextContent();
+    for (const item of content.items) {
+      text += item.str + (item.hasEOL ? "\n" : " ");
+    }
+    text += "\n";
+  }
+  return text;
+}
+
+async function extractDocxText(file) {
+  const { default: JSZip } = await import(
+    "https://cdn.jsdelivr.net/npm/jszip@3/+esm"
+  );
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const entry = zip.file("word/document.xml");
+  if (!entry) return "";
+  const xml = await entry.async("string");
+  return xml
+    .replace(/<\/w:p>/g, "\n")
+    .replace(/<w:tab\/?>/g, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+function extractPhone(text) {
+  const candidates = text.match(/[+(]?\d[\d\s()\-.]{7,}\d/g) || [];
+  for (const c of candidates) {
+    const digits = c.replace(/\D/g, "");
+    if (digits.length >= 9 && digits.length <= 13) return c.trim();
+  }
+  return "";
+}
+
+// Best-effort name: an early line of 2–4 letter-only words, no digits/@.
+function extractName(text) {
+  const skip = /(קורות|חיים|resume|cv|curriculum vitae|@|\d)/i;
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  for (const line of lines.slice(0, 8)) {
+    if (skip.test(line) || line.length > 40) continue;
+    const words = line.split(/\s+/);
+    if (words.length < 2 || words.length > 4) continue;
+    if (/^[A-Za-z֐-׿'.\-\s]+$/.test(line)) return line;
+  }
+  return "";
+}
+
+async function prefillFromResume(file) {
+  setAutofillNote("קוראים את הפרטים מקורות החיים…", true);
+  try {
+    const ext = fileExtension(file.name);
+    let text = "";
+    if (ext === ".pdf") text = await extractPdfText(file);
+    else if (ext === ".docx") text = await extractDocxText(file);
+
+    const found = {
+      full_name: extractName(text),
+      email: (text.match(EMAIL_RE_EXTRACT) || [""])[0],
+      phone: extractPhone(text),
+    };
+
+    let filled = 0;
+    for (const name of AUTOFILL_FIELDS) {
+      const input = form.elements[name];
+      if (found[name] && input && !input.value.trim()) {
+        input.value = found[name];
+        input.classList.add("is-autofilled");
+        setFieldError(name, "");
+        filled += 1;
+      }
+    }
+
+    if (filled) {
+      setAutofillNote(
+        "מילאנו עבורכם פרטים מקורות החיים — בדקו ותקנו במידת הצורך.",
+        false
+      );
+    } else {
+      hideAutofillNote();
+    }
+  } catch (err) {
+    hideAutofillNote(); // best-effort only; never blocks the applicant
+  }
 }
 
 // --- Upload progress state ------------------------------------------------
@@ -408,6 +535,12 @@ function init() {
   jobIdInput.value = jobId;
   loadJobBanner(jobId);
   wireDropzone();
+  // Once the applicant edits an auto-filled field, drop the "from CV" styling.
+  for (const name of AUTOFILL_FIELDS) {
+    form.elements[name]?.addEventListener("input", (e) =>
+      e.target.classList.remove("is-autofilled")
+    );
+  }
   form.addEventListener("submit", handleSubmit);
 }
 
