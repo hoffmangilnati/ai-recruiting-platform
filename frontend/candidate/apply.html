@@ -11,8 +11,24 @@
     <main class="container candidate">
       <header class="page-head">
         <h1>הגשת מועמדות</h1>
-        <p class="lead">מלאו את הפרטים והעלו קורות חיים. זה ייקח רק כמה דקות.</p>
+        <p class="lead">כמה פרטים וקובץ קורות חיים — וזהו. ההגשה לוקחת פחות מדקה.</p>
       </header>
+
+      <!-- מפת דרכים קצרה כדי שהמועמד ידע למה לצפות -->
+      <ol class="steps" aria-label="שלבי התהליך">
+        <li class="step step-current" aria-current="step">
+          <span class="step-num">1</span>
+          <span class="step-text">הגשת מועמדות</span>
+        </li>
+        <li class="step">
+          <span class="step-num">2</span>
+          <span class="step-text">ריאיון קצר</span>
+        </li>
+        <li class="step">
+          <span class="step-num">3</span>
+          <span class="step-text">נעדכן במייל</span>
+        </li>
+      </ol>
 
       <p id="job-banner" class="job-banner" hidden></p>
 
@@ -21,96 +37,160 @@
       <form id="apply-form" class="form" novalidate>
         <input type="hidden" id="job_id" name="job_id" />
 
-        <div class="field">
-          <label for="resume">
-            קורות חיים <span class="req" aria-hidden="true">*</span>
-            <span class="hint">קובץ PDF או DOCX</span>
-          </label>
-          <input
-            type="file"
-            id="resume"
-            name="resume"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            required
-            aria-describedby="err-resume"
-          />
-          <span class="field-error" id="err-resume" aria-live="polite"></span>
-        </div>
+        <fieldset class="form-section">
+          <legend class="form-section-title">פרטים אישיים</legend>
 
-        <div class="field">
-          <label for="full_name">שם מלא <span class="req" aria-hidden="true">*</span></label>
-          <input
-            type="text"
-            id="full_name"
-            name="full_name"
-            autocomplete="name"
-            required
-            aria-describedby="err-full_name"
-          />
-          <span class="field-error" id="err-full_name" aria-live="polite"></span>
-        </div>
+          <div class="field">
+            <label for="full_name">שם מלא <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="full_name"
+              name="full_name"
+              autocomplete="name"
+              required
+              aria-describedby="err-full_name"
+            />
+            <span class="field-error" id="err-full_name" aria-live="polite"></span>
+          </div>
 
-        <div class="field">
-          <label for="email">אימייל <span class="req" aria-hidden="true">*</span></label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            autocomplete="email"
-            required
-            aria-describedby="err-email"
-          />
-          <span class="field-error" id="err-email" aria-live="polite"></span>
-        </div>
+          <div class="field">
+            <label for="email">אימייל <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autocomplete="email"
+              inputmode="email"
+              required
+              aria-describedby="err-email"
+            />
+            <span class="field-error" id="err-email" aria-live="polite"></span>
+          </div>
 
-        <div class="field">
-          <label for="phone">טלפון</label>
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            autocomplete="tel"
-            aria-describedby="err-phone"
-          />
-          <span class="field-error" id="err-phone" aria-live="polite"></span>
-        </div>
+          <div class="field">
+            <label for="phone">טלפון <span class="req" aria-hidden="true">*</span></label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              autocomplete="tel"
+              inputmode="tel"
+              required
+              placeholder="למשל: 050-1234567"
+              aria-describedby="err-phone"
+            />
+            <span class="field-error" id="err-phone" aria-live="polite"></span>
+          </div>
+        </fieldset>
 
-        <div class="field">
-          <label for="availability">זמינות להתחלה</label>
-          <input
-            type="text"
-            id="availability"
-            name="availability"
-            placeholder="למשל: מיידי / בעוד חודש"
-            aria-describedby="err-availability"
-          />
-          <span class="field-error" id="err-availability" aria-live="polite"></span>
-        </div>
+        <fieldset class="form-section">
+          <legend class="form-section-title">קורות חיים</legend>
 
-        <div class="field">
-          <label for="salary_expectation">ציפיות שכר</label>
-          <input
-            type="text"
-            id="salary_expectation"
-            name="salary_expectation"
-            inputmode="numeric"
-            placeholder="ברוטו לחודש (לא חובה)"
-            aria-describedby="err-salary_expectation"
-          />
-          <span class="field-error" id="err-salary_expectation" aria-live="polite"></span>
-        </div>
+          <div class="field">
+            <span class="field-label" id="resume-label">
+              קובץ קורות חיים <span class="req" aria-hidden="true">*</span>
+            </span>
 
-        <div class="field">
-          <label for="note">הערה חופשית</label>
-          <textarea
-            id="note"
-            name="note"
-            rows="4"
-            placeholder="משהו שתרצו לשתף איתנו (לא חובה)"
-            aria-describedby="err-note"
-          ></textarea>
-          <span class="field-error" id="err-note" aria-live="polite"></span>
-        </div>
+            <div class="dropzone" id="dropzone" data-state="idle">
+              <input
+                type="file"
+                id="resume"
+                name="resume"
+                class="dropzone-input"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                required
+                aria-labelledby="resume-label"
+                aria-describedby="resume-hint err-resume"
+              />
+
+              <label for="resume" class="dropzone-prompt">
+                <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M12 3a1 1 0 0 1 .7.29l4 4a1 1 0 0 1-1.4 1.42L13 6.41V15a1 1 0 1 1-2 0V6.41L8.7 8.71a1 1 0 1 1-1.4-1.42l4-4A1 1 0 0 1 12 3ZM5 15a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2a1 1 0 1 1 2 0v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2a1 1 0 0 1 1-1Z"
+                  />
+                </svg>
+                <span class="dropzone-title">גררו לכאן קובץ או לחצו לבחירה</span>
+                <span class="dropzone-hint" id="resume-hint">PDF או Word (DOCX) · עד 5MB</span>
+              </label>
+
+              <div class="dropzone-file" hidden>
+                <svg class="dropzone-file-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6Zm7 1.5L18.5 9H14a1 1 0 0 1-1-1V3.5Z"
+                  />
+                </svg>
+                <span class="dropzone-file-meta">
+                  <span class="dropzone-file-name"></span>
+                  <span class="dropzone-file-size"></span>
+                </span>
+                <button type="button" class="dropzone-remove" aria-label="הסרת הקובץ">
+                  הסרה
+                </button>
+              </div>
+            </div>
+
+            <div class="upload-progress" hidden>
+              <div
+                class="upload-progress-bar"
+                role="progressbar"
+                aria-label="התקדמות העלאה"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <span class="upload-progress-fill"></span>
+              </div>
+              <span class="upload-progress-label" aria-live="polite"></span>
+            </div>
+
+            <span class="field-error" id="err-resume" aria-live="polite"></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="form-section-title">
+            פרטים נוספים <span class="optional">(לא חובה)</span>
+          </legend>
+
+          <div class="field">
+            <label for="availability">זמינות להתחלה</label>
+            <input
+              type="text"
+              id="availability"
+              name="availability"
+              placeholder="למשל: מיידי / בעוד חודש"
+              aria-describedby="err-availability"
+            />
+            <span class="field-error" id="err-availability" aria-live="polite"></span>
+          </div>
+
+          <div class="field">
+            <label for="salary_expectation">ציפיות שכר</label>
+            <input
+              type="text"
+              id="salary_expectation"
+              name="salary_expectation"
+              inputmode="numeric"
+              placeholder="ברוטו לחודש"
+              aria-describedby="err-salary_expectation"
+            />
+            <span class="field-error" id="err-salary_expectation" aria-live="polite"></span>
+          </div>
+
+          <div class="field">
+            <label for="note">הערה חופשית</label>
+            <textarea
+              id="note"
+              name="note"
+              rows="4"
+              placeholder="משהו שתרצו לשתף איתנו"
+              aria-describedby="err-note"
+            ></textarea>
+            <span class="field-error" id="err-note" aria-live="polite"></span>
+          </div>
+        </fieldset>
 
         <div class="field">
           <div class="field-check">
