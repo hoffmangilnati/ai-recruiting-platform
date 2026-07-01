@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>מועמדים | ניהול גיוס</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="../css/styles.css" />
     <link rel="stylesheet" href="../css/admin.css" />
   </head>
@@ -11,13 +17,16 @@
     <main class="container admin">
       <header class="page-head">
         <div>
-          <h1>מועמדים</h1>
+          <h1>מועמדים <span id="count" class="count-badge"></span></h1>
           <p class="lead">רשימת המועמדים, הסטטוס והציון הנוכחי לכל אחד.</p>
+        </div>
+        <div class="page-head-actions">
+          <button id="refresh" class="btn btn-ghost" type="button">רענון</button>
         </div>
       </header>
 
       <section id="candidates" aria-live="polite" aria-busy="true">
-        <!-- מצבי טעינה / ריק / שגיאה / טבלה מוזרקים על ידי admin-candidates.js -->
+        <!-- סרגל כלים / טבלה / מצבי טעינה·ריק·שגיאה מוזרקים על ידי admin-candidates.js -->
       </section>
     </main>
 
