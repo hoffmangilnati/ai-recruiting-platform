@@ -4,6 +4,7 @@
 // state, and on load we pull the current state (which restores correctly after a
 // refresh). Dependency-free vanilla JS, RTL.
 import { API_BASE } from "./config.js";
+import { pollAdvance } from "./advance.js";
 
 const container = document.getElementById("interview");
 
@@ -152,12 +153,7 @@ async function advanceAndNavigate(applicationId) {
   }
   showState("loading", "ממשיכים…");
   try {
-    const res = await fetch(
-      `${API_BASE}/api/applications/${encodeURIComponent(applicationId)}/advance`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const next = await res.json();
+    const next = await pollAdvance(applicationId);
     if (next.interview_id) {
       window.location.replace(
         `interview.html?id=${encodeURIComponent(next.interview_id)}`

@@ -1,6 +1,6 @@
 // Submitted / confirmation screen (SPEC 3, 6): calm confirmation + basic status.
 // Never shows scores or internal recruiting info.
-import { API_BASE } from "./config.js";
+import { pollAdvance } from "./advance.js";
 
 const container = document.getElementById("confirm");
 
@@ -79,14 +79,7 @@ async function load() {
 
   renderState("loading", "מכינים את ההמשך…");
   try {
-    // Advance the continuous session (idempotent): runs screening and opens the
-    // next interview, or stays put if the process is already complete.
-    const res = await fetch(
-      `${API_BASE}/api/applications/${encodeURIComponent(id)}/advance`,
-      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const state = await res.json();
+    const state = await pollAdvance(id);
     if (state.interview_id) {
       // The candidate has a live interview to take next.
       window.location.replace(
