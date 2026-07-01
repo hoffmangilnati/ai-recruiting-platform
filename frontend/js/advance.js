@@ -1,20 +1,35 @@
 // Shared polling helper for the continuous-session /advance endpoint (SPEC
-// 11, 16): a single call only guarantees one automatic pipeline step runs, so
-// callers must poll until the next candidate-facing step is ready (a live
-// interview) or the session reaches a terminal status.
+// 11, 16): a single call only guarantees one automatic pipeline step runs,
+// and a single step can itself take tens of seconds against the real LLM
+// engines, so callers must poll (with a bounded per-call timeout and a
+// bounded retry on transient failures) until the next candidate-facing step
+// is ready (a live interview) or the session reaches a terminal status.
 import { API_BASE } from "./config.js";
 
 const POLL_INTERVAL_MS = 1500;
-const POLL_TIMEOUT_MS = 30000;
+const POLL_TIMEOUT_MS = 60000;
+const CALL_TIMEOUT_MS = 15000;
+const MAX_CONSECUTIVE_FAILURES = 3;
 
 export async function pollAdvance(applicationId) {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
-  let state = await callAdvance(applicationId);
-  while (!isDone(state) && Date.now() < deadline) {
+  let failures = 0;
+  let lastState = null;
+
+  while (Date.now() < deadline) {
+    try {
+      lastState = await callAdvance(applicationId);
+      failures = 0;
+      if (isDone(lastState)) return lastState;
+    } catch (err) {
+      failures += 1;
+      if (failures >= MAX_CONSECUTIVE_FAILURES) throw err;
+    }
     await sleep(POLL_INTERVAL_MS);
-    state = await callAdvance(applicationId);
   }
-  return state;
+
+  if (lastState) return lastState;
+  throw new Error("advance polling timed out");
 }
 
 function isDone(state) {
@@ -22,12 +37,23 @@ function isDone(state) {
 }
 
 async function callAdvance(applicationId) {
-  const res = await fetch(
-    `${API_BASE}/api/applications/${encodeURIComponent(applicationId)}/advance`,
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/applications/${encodeURIComponent(applicationId)}/advance`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function sleep(ms) {
