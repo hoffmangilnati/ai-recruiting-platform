@@ -1,8 +1,10 @@
-// Candidate interview chat screen (SPEC 3.4, 7.3, 16): one fixed question at a
-// time, a 3-minute countdown, auto-advance on timeout, no going back. The server
-// is the source of truth for the timer — every answer/timeout returns the next
-// state, and on load we pull the current state (which restores correctly after a
-// refresh). Dependency-free vanilla JS, RTL.
+// Candidate interview chat screen (SPEC 3.4, 7.3, 16): fixed questions from
+// the Blueprint, one active question at a time with a 3-minute countdown,
+// auto-advance on timeout, no going back. Prior turns render as a growing
+// transcript above the active question (SPEC 5, 17: this screen is a chat
+// whose transcript is the Q&A log). The server is the source of truth for
+// the timer and the transcript — every answer/timeout returns the next
+// state, and a refresh re-fetches the transcript so history is never lost.
 import { API_BASE } from "./config.js";
 import { pollAdvance } from "./advance.js";
 
@@ -10,6 +12,7 @@ const container = document.getElementById("interview");
 
 let tickHandle = null; // active countdown interval
 let busy = false; // guards against double-submit / submit-during-timeout
+let history = []; // Q&A turns reached so far, in question order
 
 function getIdParam() {
   return new URLSearchParams(window.location.search).get("id");
@@ -45,6 +48,12 @@ function formatClock(seconds) {
   return `${mm}:${ss}`;
 }
 
+async function getJson(path) {
+  const res = await fetch(`${API_BASE}${path}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 async function postJson(path, body) {
   const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
@@ -57,47 +66,85 @@ async function postJson(path, body) {
 
 // --- rendering -------------------------------------------------------------
 
-function renderQuestion(interviewId, state) {
-  stopTimer();
-  container.replaceChildren();
-  container.setAttribute("aria-busy", "false");
+function renderHistoryTurn(turn, total) {
+  const fragment = document.createDocumentFragment();
 
-  const card = el("section", "card interview-card");
+  const qRow = el("div", "transcript-row transcript-row-question");
+  qRow.appendChild(
+    el(
+      "div",
+      "turn-label turn-label-interviewer",
+      `המראיין · שאלה ${turn.order + 1} מתוך ${total}`
+    )
+  );
+  qRow.appendChild(el("p", "turn-text", turn.question));
+  fragment.appendChild(qRow);
+
+  const aRow = el("div", "transcript-row transcript-row-answer");
+  aRow.appendChild(el("div", "turn-label turn-label-candidate", "התשובה שלכם"));
+  if (turn.answered) {
+    aRow.appendChild(el("p", "turn-text turn-answer", turn.answer));
+  } else {
+    aRow.appendChild(el("span", "turn-badge", "לא נענתה בזמן"));
+  }
+  fragment.appendChild(aRow);
+
+  return fragment;
+}
+
+function renderActiveRow(interviewId, state) {
+  const row = el("div", "transcript-row transcript-row-active");
 
   const meta = el("div", "interview-meta");
   meta.appendChild(
     el(
       "span",
-      "q-counter",
-      `שאלה ${state.question_number} מתוך ${state.total_questions}`
+      "turn-label turn-label-interviewer",
+      `המראיין · שאלה ${state.question_number} מתוך ${state.total_questions} · פעילה`
     )
   );
   const timer = el("span", "q-timer");
   meta.appendChild(timer);
-  card.appendChild(meta);
+  row.appendChild(meta);
 
-  card.appendChild(el("p", "q-text", state.text));
+  row.appendChild(el("p", "turn-text turn-text-active", state.text));
 
   const textarea = el("textarea", "answer-input");
   textarea.rows = 6;
   textarea.placeholder = "כתבו את תשובתכם כאן…";
   textarea.setAttribute("aria-label", "תשובה");
-  card.appendChild(textarea);
+  row.appendChild(textarea);
 
   const submit = el("button", "btn btn-primary", "שלח ועבור");
   submit.type = "button";
   submit.addEventListener("click", () =>
-    submitAnswer(interviewId, textarea.value)
+    submitAnswer(interviewId, state, textarea.value)
   );
-  card.appendChild(submit);
+  row.appendChild(submit);
 
-  container.appendChild(card);
-  textarea.focus();
-
-  startCountdown(interviewId, timer, state.remaining_seconds);
+  return { row, textarea, timer };
 }
 
-function startCountdown(interviewId, timerEl, remainingSeconds) {
+function renderTranscript(interviewId, state) {
+  stopTimer();
+  container.replaceChildren();
+  container.setAttribute("aria-busy", "false");
+
+  const list = el("div", "transcript");
+  for (const turn of history) {
+    list.appendChild(renderHistoryTurn(turn, state.total_questions));
+  }
+
+  const active = renderActiveRow(interviewId, state);
+  list.appendChild(active.row);
+
+  container.appendChild(list);
+  active.textarea.focus();
+
+  startCountdown(interviewId, active.timer, state.remaining_seconds, state);
+}
+
+function startCountdown(interviewId, timerEl, remainingSeconds, questionState) {
   // Anchor on wall-clock so the display stays correct even if ticks are delayed.
   const deadline = Date.now() + Math.max(0, remainingSeconds) * 1000;
 
@@ -107,14 +154,14 @@ function startCountdown(interviewId, timerEl, remainingSeconds) {
     timerEl.classList.toggle("is-urgent", left <= 30);
     if (left <= 0) {
       stopTimer();
-      handleTimeout(interviewId);
+      handleTimeout(interviewId, questionState);
     }
   };
   paint();
   tickHandle = setInterval(paint, 250);
 }
 
-function renderDone(state) {
+function renderDone() {
   stopTimer();
   container.replaceChildren();
   container.setAttribute("aria-busy", "false");
@@ -137,7 +184,7 @@ function renderDone(state) {
 
 function applyState(interviewId, state) {
   if (state && state.status === "In Progress") {
-    renderQuestion(interviewId, state);
+    renderTranscript(interviewId, state);
   } else {
     // The interview is delivered: advance the continuous session to the next
     // stage (which evaluates this interview) and navigate accordingly.
@@ -171,7 +218,17 @@ async function advanceAndNavigate(applicationId) {
 
 // --- actions ---------------------------------------------------------------
 
-async function submitAnswer(interviewId, answerText) {
+function appendAnswered(questionState, answerText) {
+  const text = answerText.trim();
+  history.push({
+    order: questionState.question_number - 1,
+    question: questionState.text,
+    answer: text || null,
+    answered: Boolean(text),
+  });
+}
+
+async function submitAnswer(interviewId, questionState, answerText) {
   if (busy) return;
   busy = true;
   stopTimer();
@@ -179,6 +236,7 @@ async function submitAnswer(interviewId, answerText) {
     const next = await postJson(`/api/interviews/${interviewId}/answers`, {
       answer_text: answerText,
     });
+    appendAnswered(questionState, answerText);
     applyState(interviewId, next);
   } catch (err) {
     showState(
@@ -191,11 +249,12 @@ async function submitAnswer(interviewId, answerText) {
   }
 }
 
-async function handleTimeout(interviewId) {
+async function handleTimeout(interviewId, questionState) {
   if (busy) return;
   busy = true;
   try {
     const next = await postJson(`/api/interviews/${interviewId}/timeout`, {});
+    appendAnswered(questionState, "");
     applyState(interviewId, next);
   } catch (err) {
     showState(
@@ -221,11 +280,20 @@ async function load() {
 
   showState("loading", "טוען את הריאיון…");
   try {
-    const res = await fetch(
-      `${API_BASE}/api/interviews/${encodeURIComponent(interviewId)}/next-question`
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    applyState(interviewId, await res.json());
+    const [state, transcriptBody] = await Promise.all([
+      getJson(`/api/interviews/${encodeURIComponent(interviewId)}/next-question`),
+      getJson(`/api/interviews/${encodeURIComponent(interviewId)}/transcript`),
+    ]);
+    // The server's transcript is "reached so far" (SPEC 5, 17), which — while
+    // the interview is in progress — includes the current active question
+    // itself (unanswered). That one is rendered separately by the active row
+    // below, so drop it here; otherwise it would double-render as a bogus
+    // "not answered in time" history turn on every load/refresh.
+    history =
+      state && state.status === "In Progress"
+        ? transcriptBody.transcript.slice(0, -1)
+        : transcriptBody.transcript;
+    applyState(interviewId, state);
   } catch (err) {
     showState(
       "error",
