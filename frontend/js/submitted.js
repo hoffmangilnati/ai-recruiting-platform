@@ -23,6 +23,18 @@ const STATUS_TEXT = {
 
 const DEFAULT_STATUS = "המועמדות שלכם נקלטה במערכת.";
 
+// Terminal statuses: the process is over for now, so we don't promise a next
+// interview step — just that we'll be in touch by email.
+const DONE_STATUSES = new Set([
+  "Final Decision Pending",
+  "Final Human Review Pending",
+  "Process Completed",
+  "Rejected After Screening",
+  "Rejected After First Interview",
+  "Accepted",
+  "Rejected",
+]);
+
 function statusText(status) {
   return STATUS_TEXT[status] || DEFAULT_STATUS;
 }
@@ -46,7 +58,37 @@ function renderState(kind, title, message) {
   container.appendChild(box);
 }
 
-function renderConfirmation(statusMessage) {
+// A small "what happens next" list so the candidate knows exactly where they
+// are and what to expect — the core onboarding-confirmation reassurance.
+function renderNextSteps(isDone) {
+  const nav = el("nav", "next-steps");
+  nav.setAttribute("aria-label", "מה הלאה");
+  nav.appendChild(el("p", "next-steps-title", "מה הלאה?"));
+
+  const list = el("ol", "next-steps-list");
+  const steps = isDone
+    ? [
+        { done: true, text: "קיבלנו את המועמדות שלכם." },
+        { done: true, text: "עברנו על הפרטים." },
+        { done: false, text: "נעדכן אתכם בהמשך התהליך במייל." },
+      ]
+    : [
+        { done: true, text: "קיבלנו את המועמדות שלכם." },
+        { done: false, text: "אנחנו עוברים על קורות החיים — זה ייקח רגע." },
+        { done: false, text: "בהמשך נזמין אתכם לריאיון קצר או נעדכן במייל." },
+      ];
+
+  for (const step of steps) {
+    const li = el("li", `next-step${step.done ? " is-done" : ""}`);
+    li.appendChild(el("span", "next-step-mark", step.done ? "✓" : ""));
+    li.appendChild(el("span", "next-step-text", step.text));
+    list.appendChild(li);
+  }
+  nav.appendChild(list);
+  return nav;
+}
+
+function renderConfirmation(status) {
   container.replaceChildren();
   const card = el("div", "confirm");
 
@@ -55,8 +97,11 @@ function renderConfirmation(statusMessage) {
   mark.textContent = "✓"; // checkmark
   card.appendChild(mark);
 
-  card.appendChild(el("h1", undefined, "המועמדות התקבלה"));
-  card.appendChild(el("p", "status", statusMessage));
+  card.appendChild(el("h1", undefined, "המועמדות התקבלה!"));
+  card.appendChild(el("p", "status", statusText(status)));
+  card.appendChild(el("p", "confirm-note", "אפשר לסגור את החלון הזה בכל רגע — שמרנו הכול."));
+
+  card.appendChild(renderNextSteps(DONE_STATUSES.has(status)));
 
   const back = el("a", "back-link", "חזרה לעמוד המשרות");
   back.href = "jobs.html";
@@ -77,7 +122,7 @@ async function load() {
     return;
   }
 
-  renderState("loading", "מכינים את ההמשך…");
+  renderState("loading", "המועמדות התקבלה!", "רגע, מכינים לכם את ההמשך…");
   try {
     const state = await pollAdvance(id);
     if (state.interview_id) {
@@ -87,10 +132,10 @@ async function load() {
       );
       return;
     }
-    renderConfirmation(statusText(state.status));
+    renderConfirmation(state.status);
   } catch (err) {
     // The submission likely succeeded; keep the confirmation reassuring.
-    renderConfirmation(DEFAULT_STATUS);
+    renderConfirmation(undefined);
   } finally {
     container.setAttribute("aria-busy", "false");
   }

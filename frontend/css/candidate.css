@@ -1,5 +1,5 @@
-/* Candidate-facing styles (SPEC 14/17): calm, clean, RTL, mobile-friendly.
-   Extends css/styles.css (base reset + .container + variables). */
+/* Candidate-facing styles (SPEC 14/17): calm, clean, professional, RTL,
+   mobile-friendly. Extends css/styles.css (base reset + .container + tokens). */
 
 :root {
   --c-primary: var(--brand);
@@ -14,27 +14,119 @@
 }
 
 .candidate {
-  max-width: 720px;
+  max-width: 680px;
 }
 
+/* --- Landing (index) --- */
+.landing {
+  text-align: center;
+  padding: 3rem 1rem 2rem;
+}
+
+.landing h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.landing .lead {
+  margin: 0 auto 1.75rem;
+  max-width: 46ch;
+  color: var(--c-muted);
+  font-size: 1.05rem;
+}
+
+/* --- Page header --- */
 .page-head {
   margin-bottom: 1.75rem;
+  text-align: center;
 }
 
 .page-head h1 {
-  margin: 0 0 0.4rem;
-  font-size: 1.85rem;
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  font-weight: 800;
 }
 
 .lead {
-  margin: 0;
+  margin: 0 auto;
+  max-width: 44ch;
   color: var(--c-muted);
+  font-size: 1.02rem;
+}
+
+/* --- Steps (onboarding roadmap) --- */
+.steps {
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0 0 1.75rem;
+  padding: 0;
+}
+
+.step {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--c-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* connector line between the number badges */
+.step::before {
+  content: "";
+  position: absolute;
+  top: 0.95rem;
+  inset-inline-start: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--ink-300);
+  z-index: 0;
+}
+
+.step:first-child::before {
+  display: none;
+}
+
+.step-num {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink-300);
+  color: var(--c-muted);
+  font-weight: 800;
+}
+
+.step-current .step-num {
+  background: linear-gradient(155deg, var(--c-primary), var(--c-primary-dark));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(var(--brand-rgb), 0.3);
+}
+
+.step-current {
+  color: var(--c-primary-dark);
 }
 
 /* --- Buttons --- */
 .btn {
-  display: inline-block;
-  padding: 0.75rem 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.6rem;
   border: 1px solid transparent;
   border-radius: var(--c-radius);
   font: inherit;
@@ -42,17 +134,20 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease,
+    transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-primary {
   background: linear-gradient(155deg, var(--c-primary), var(--c-primary-dark));
   color: #fff;
-  box-shadow: 0 1px 2px rgba(var(--brand-rgb), 0.25), 0 8px 18px rgba(var(--brand-rgb), 0.22);
+  box-shadow: 0 1px 2px rgba(var(--brand-rgb), 0.25),
+    0 8px 18px rgba(var(--brand-rgb), 0.22);
 }
 
 .btn-primary:hover {
-  box-shadow: 0 1px 2px rgba(var(--brand-rgb), 0.3), 0 12px 24px rgba(var(--brand-rgb), 0.3);
+  box-shadow: 0 1px 2px rgba(var(--brand-rgb), 0.3),
+    0 12px 24px rgba(var(--brand-rgb), 0.3);
   transform: translateY(-1px);
 }
 
@@ -85,15 +180,17 @@ select:focus-visible {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 1rem;
+  gap: 1.1rem;
 }
 
 .job-card {
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--c-radius);
+  border: 1px solid var(--ink-100);
+  border-radius: var(--radius-lg);
   box-shadow: var(--c-shadow);
-  padding: 1.4rem 1.6rem;
+  padding: 1.5rem 1.6rem;
+  display: grid;
+  gap: 0.8rem;
   transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
 }
 
@@ -104,25 +201,56 @@ select:focus-visible {
 }
 
 .job-title {
-  margin: 0 0 0.4rem;
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--brand-light);
+  color: var(--c-primary-dark);
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
 .job-desc {
-  margin: 0 0 1rem;
-  color: var(--c-muted);
+  margin: 0;
+  color: var(--ink-700);
+  line-height: 1.6;
+}
+
+.job-cta {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+
+.job-cta .arrow {
+  font-size: 1.1rem;
+  line-height: 1;
 }
 
 /* --- Form --- */
 .form {
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--ink-100);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: 1.75rem;
+  padding: 2rem;
   display: grid;
-  gap: 1.2rem;
+  gap: 1.5rem;
 }
 
 .job-banner {
@@ -132,18 +260,50 @@ select:focus-visible {
   border: 1px solid rgba(var(--brand-rgb), 0.2);
   border-radius: var(--c-radius);
   color: var(--c-primary-dark);
+  text-align: center;
 }
 
 .job-banner strong {
   font-weight: 700;
 }
 
-.field {
+/* --- Form sections (grouped fieldsets) --- */
+.form-section {
+  border: 0;
+  min-width: 0; /* let fieldset shrink so long file names can ellipsis */
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 1.1rem;
 }
 
-.field label {
+.form-section-title {
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.form-section + .form-section {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ink-100);
+}
+
+.optional {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field label,
+.field-label {
   font-weight: 600;
 }
 
@@ -158,7 +318,7 @@ select:focus-visible {
 .field select {
   font: inherit;
   font-size: 1rem; /* >=16px keeps mobile browsers from zooming */
-  padding: 0.65rem 0.8rem;
+  padding: 0.7rem 0.85rem;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-sm);
   background: #fff;
@@ -184,39 +344,200 @@ select:focus-visible {
   min-height: 5rem;
 }
 
-.field input[type="file"] {
-  padding: 1.1rem 0.9rem;
-  border: 1.5px dashed var(--c-border);
-  border-radius: var(--radius-sm);
-  background: var(--ink-100);
-  cursor: pointer;
-}
-
-.field input[type="file"]:hover {
-  border-color: var(--c-primary);
+/* a field whose value was auto-filled from the CV */
+.field input.is-autofilled {
   background: var(--brand-light);
-}
-
-.field input[type="file"]::file-selector-button {
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin-inline-end: 0.75rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--c-primary);
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.field input[type="file"]::file-selector-button:hover {
-  background: var(--c-primary-dark);
+  border-color: rgba(var(--brand-rgb), 0.35);
 }
 
 .req {
   color: var(--c-error);
+}
+
+/* --- CV dropzone (the hero of the apply form) --- */
+.dropzone {
+  position: relative;
+  border: 2px dashed var(--c-border);
+  border-radius: var(--radius-md);
+  background: var(--ink-100);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Visually hidden but focusable, so the label opens the picker and keyboard
+   focus lands on the zone (see :focus-within below). */
+.dropzone-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.dropzone-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2.25rem 1rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropzone-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--c-primary);
+}
+
+.dropzone-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.dropzone-hint {
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+
+.dropzone:hover,
+.dropzone[data-state="dragover"] {
+  border-color: var(--c-primary);
+  background: var(--brand-light);
+}
+
+.dropzone:focus-within {
+  border-color: var(--c-primary);
+  outline: 3px solid rgba(var(--brand-rgb), 0.4);
+  outline-offset: 2px;
+}
+
+.dropzone[data-state="filled"] {
+  border-style: solid;
+  border-color: rgba(var(--brand-rgb), 0.35);
+  background: var(--c-surface);
+}
+
+.dropzone[data-state="error"] {
+  border-color: var(--c-error);
+  background: var(--danger-bg);
+}
+
+/* Class display rules below would otherwise beat the [hidden] UA rule, so make
+   the toggled parts honor `hidden` explicitly. */
+.dropzone-prompt[hidden],
+.dropzone-file[hidden],
+.upload-progress[hidden],
+.autofill-note[hidden] {
+  display: none;
+}
+
+.dropzone-file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.1rem 1.2rem;
+}
+
+.dropzone-file-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--c-primary);
+  flex: none;
+}
+
+.dropzone-file-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.dropzone-file-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropzone-file-size {
+  font-size: 0.8rem;
+  color: var(--c-muted);
+}
+
+.dropzone-remove {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--c-error);
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dropzone-remove:hover {
+  border-color: var(--c-error);
+  background: var(--danger-bg);
+}
+
+/* small status pill under the dropzone while/after we read the CV */
+.autofill-note {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 0.85rem;
+}
+
+.autofill-note.is-loading::before {
+  content: "";
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid rgba(var(--brand-rgb), 0.3);
+  border-top-color: var(--c-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+
+/* --- Upload progress --- */
+.upload-progress {
+  margin-top: 0.7rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.upload-progress-bar {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--ink-100);
+  overflow: hidden;
+}
+
+.upload-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c-primary), var(--c-primary-dark));
+  transition: width 0.2s ease;
+}
+
+.upload-progress-label {
+  font-size: 0.85rem;
+  color: var(--c-muted);
+  text-align: center;
 }
 
 /* consent: checkbox beside its label */
@@ -224,6 +545,10 @@ select:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--c-radius);
+  background: var(--bg);
+  border: 1px solid var(--ink-100);
 }
 
 .field-check input {
@@ -246,7 +571,7 @@ select:focus-visible {
 .form-error {
   margin: 0;
   padding: 0.9rem 1.1rem;
-  background: rgba(179, 38, 30, 0.08);
+  background: var(--danger-bg);
   border: 1px solid rgba(179, 38, 30, 0.3);
   border-radius: var(--c-radius);
   color: var(--c-error);
@@ -260,17 +585,17 @@ select:focus-visible {
 /* --- Shared states (loading / empty / error) --- */
 .state {
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--ink-100);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: 2.25rem 1.5rem;
+  padding: 2.5rem 1.5rem;
   text-align: center;
 }
 
 .state-title {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .state-msg {
@@ -315,7 +640,8 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .state.loading::before {
+  .state.loading::before,
+  .autofill-note.is-loading::before {
     animation: none;
   }
 }
@@ -323,35 +649,93 @@ select:focus-visible {
 /* --- Submitted confirmation --- */
 .confirm {
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--ink-100);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
-  padding: 3rem 1.5rem;
+  padding: 3rem 1.75rem;
   text-align: center;
 }
 
 .confirm .mark {
-  width: 4rem;
-  height: 4rem;
-  margin: 0 auto 1.25rem;
+  width: 4.25rem;
+  height: 4.25rem;
+  margin: 0 auto 1.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   background: var(--success-bg);
   color: var(--c-success);
-  font-size: 2rem;
+  font-size: 2.1rem;
   line-height: 1;
 }
 
 .confirm h1 {
   margin: 0 0 0.6rem;
-  font-size: 1.6rem;
+  font-size: 1.7rem;
+  font-weight: 800;
 }
 
 .confirm .status {
   margin: 0;
   color: var(--c-muted);
+}
+
+.confirm-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--c-muted);
+}
+
+/* "What happens next" roadmap on the confirmation card */
+.next-steps {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ink-100);
+  text-align: start;
+}
+
+.next-steps-title {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+}
+
+.next-steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.next-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--c-muted);
+}
+
+.next-step-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink-100);
+  color: var(--c-muted);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.next-step.is-done {
+  color: var(--ink-900);
+}
+
+.next-step.is-done .next-step-mark {
+  background: var(--success-bg);
+  color: var(--c-success);
 }
 
 .back-link {
@@ -474,7 +858,19 @@ select:focus-visible {
     padding: 1.25rem 1rem;
   }
 
+  .page-head h1 {
+    font-size: 1.7rem;
+  }
+
+  .form {
+    padding: 1.5rem 1.25rem;
+  }
+
   .apply-submit {
     width: 100%;
+  }
+
+  .step-text {
+    font-size: 0.78rem;
   }
 }
