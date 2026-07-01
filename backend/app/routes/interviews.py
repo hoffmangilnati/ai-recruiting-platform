@@ -8,7 +8,7 @@ never accepted. No login (SPEC decision 7); the random interview id is the key.
 """
 from flask import Blueprint, jsonify, request
 
-from app.services.interview_service import interview_service
+from app.services.interview_service import interview_service, served_transcript
 
 interviews_bp = Blueprint("interviews", __name__)
 
@@ -19,6 +19,14 @@ def next_question(interview_id):
     if state is None:
         return jsonify({"errors": ["interview not found"]}), 404
     return jsonify(state), 200
+
+
+@interviews_bp.get("/api/interviews/<interview_id>/transcript")
+def get_transcript(interview_id):
+    interview = interview_service.get_interview(interview_id)
+    if interview is None:
+        return jsonify({"errors": ["interview not found"]}), 404
+    return jsonify({"transcript": served_transcript(interview)}), 200
 
 
 @interviews_bp.post("/api/interviews/<interview_id>/answers")

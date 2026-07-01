@@ -118,3 +118,37 @@ def test_next_question_missing_interview_returns_404(client):
 def test_submit_answer_missing_interview_returns_404(client):
     resp = client.post("/api/interviews/missing/answers", json={"answer_text": "x"})
     assert resp.status_code == 404
+
+
+def test_transcript_returns_served_questions_only(client):
+    interview_id = _start_interview()
+
+    resp = client.get(f"/api/interviews/{interview_id}/transcript")
+
+    assert resp.status_code == 200
+    body = resp.get_json()["transcript"]
+    assert len(body) == 1
+    assert body[0]["question"] == "Q1"
+    assert body[0]["answer"] is None
+    assert body[0]["answered"] is False
+
+
+def test_transcript_includes_answered_question_after_advancing(client):
+    interview_id = _start_interview()
+    client.post(f"/api/interviews/{interview_id}/answers", json={"answer_text": "my answer"})
+
+    resp = client.get(f"/api/interviews/{interview_id}/transcript")
+
+    body = resp.get_json()["transcript"]
+    assert len(body) == 2
+    assert body[0]["question"] == "Q1"
+    assert body[0]["answer"] == "my answer"
+    assert body[0]["answered"] is True
+    assert body[1]["question"] == "Q2"
+    assert body[1]["answer"] is None
+    assert body[1]["answered"] is False
+
+
+def test_transcript_missing_interview_returns_404(client):
+    resp = client.get("/api/interviews/missing/transcript")
+    assert resp.status_code == 404

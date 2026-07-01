@@ -297,5 +297,14 @@ def transcript(interview: Interview) -> list[dict]:
     ]
 
 
+def served_transcript(interview: Interview) -> list[dict]:
+    """The Q&A log for questions reached so far (SPEC 5, 17): drives the
+    candidate chat transcript. Never reveals a not-yet-served question's text,
+    preserving the one-question-at-a-time sequencing."""
+    return [
+        item for item in transcript(interview) if item["order"] <= interview.current_index
+    ]
+
+
 # Shared module-level singleton (Postgres when DATABASE_URL is set, else in-memory).
 interview_service = InterviewService(make_interview_repo())
