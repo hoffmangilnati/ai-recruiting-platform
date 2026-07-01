@@ -3,15 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>משרות פתוחות | AI Recruiting Platform</title>
+    <title>משרות פתוחות | YTCOM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="../css/styles.css" />
     <link rel="stylesheet" href="../css/candidate.css" />
   </head>
   <body>
+    <!-- Branded header: logo returns to the application dashboard -->
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="brand" href="apply.html">
+          <img
+            class="brand-logo"
+            src="https://ytcom.co.il/wp-content/uploads/2026/02/YTCOM-logo-bright.svg"
+            alt="YTCOM"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'"
+          />
+          <span class="brand-mark" style="display:none">YT</span>
+          <span class="brand-sub">גיוס והשמה</span>
+        </a>
+        <nav class="site-nav">
+          <a href="jobs.html">משרות פתוחות</a>
+          <a class="btn btn-primary nav-cta" href="apply.html">הגשת מועמדות</a>
+        </nav>
+      </div>
+    </header>
+
     <main class="container candidate">
       <header class="page-head">
         <h1>משרות פתוחות</h1>
         <p class="lead">בחרו משרה אחת שמתאימה לכם, ונתחיל בתהליך קצר ונעים.</p>
+        <p class="lead">
+          כבר יש לכם קורות חיים מוכנים?
+          <a href="apply.html" class="inline-link">אפשר להתחיל בהגשת מועמדות ולבחור משרה בתוך הטופס »</a>
+        </p>
       </header>
 
       <section id="jobs" aria-live="polite" aria-busy="true">

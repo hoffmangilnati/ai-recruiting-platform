@@ -468,6 +468,290 @@ select:focus-visible {
   min-height: 7rem;
 }
 
+/* ============================================================
+   Candidate dashboard (apply.html): hero, dropzone, auto-fill.
+   ============================================================ */
+.apply-hero {
+  text-align: center;
+  margin: 0.5rem 0 1.75rem;
+}
+
+.apply-hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--ink-100);
+  box-shadow: var(--shadow-sm);
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.apply-hero .eyebrow .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.18);
+}
+
+.apply-hero h1 {
+  font-size: clamp(1.6rem, 3.4vw, 2.35rem);
+  margin: 1rem 0 0.5rem;
+  background: linear-gradient(120deg, var(--brand), var(--accent-dark) 55%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.apply-hero .lead {
+  max-width: 48ch;
+  margin: 0 auto;
+}
+
+/* Compact primary button used inside the header nav */
+.site-nav .nav-cta {
+  padding: 0.45rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Inline text link (e.g. "start an application" hint on the jobs page) */
+.inline-link {
+  color: var(--brand);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inline-link:hover {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
+
+/* --- Dropzone (label wrapping the hidden file input) --- */
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dropzone {
+  display: block;
+  text-align: center;
+  cursor: pointer;
+  border: 2px dashed var(--c-border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(0deg, rgba(var(--accent-rgb), 0.03), rgba(var(--accent-rgb), 0.03)), #fbfdff;
+  padding: 1.7rem 1.25rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  font-weight: 400;
+}
+
+.dropzone:hover {
+  border-color: var(--accent);
+  background: #f4fbff;
+}
+
+.dropzone.dragover {
+  border-color: var(--brand);
+  background: var(--accent-soft);
+}
+
+.dz-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.6rem;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.4rem;
+  background: linear-gradient(155deg, var(--brand), var(--accent));
+  box-shadow: var(--shadow-md);
+}
+
+.dz-title {
+  display: block;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink-900);
+}
+
+.dz-sub {
+  display: block;
+  color: var(--c-muted);
+  font-size: 0.88rem;
+  margin-top: 0.15rem;
+}
+
+.dz-formats {
+  margin-top: 0.7rem;
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.fmt {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brand);
+  background: #fff;
+  border: 1px solid var(--ink-100);
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+}
+
+/* --- Chosen-file chip + extraction status --- */
+.filechip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  background: var(--success-bg);
+  color: var(--c-success);
+  border: 1px solid #bfe6d0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.filechip-x {
+  margin-inline-start: auto;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+.filechip-x:hover {
+  opacity: 1;
+}
+
+.extract {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--brand-rgb), 0.2);
+  border-top-color: var(--brand);
+  animation: spin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+/* --- Divider --- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--c-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  background: var(--ink-100);
+  flex: 1;
+}
+
+/* --- Two-column rows --- */
+.name-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+
+/* --- Auto-filled indicators --- */
+.badge-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--c-success);
+  background: var(--success-bg);
+  border: 1px solid #bfe6d0;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+}
+
+.field input.filled {
+  border-color: #bfe6d0;
+  background: #f5fcf8;
+}
+
+/* --- Optional-fields accordion --- */
+.optional {
+  border-top: 1px solid var(--ink-100);
+  padding-top: 1rem;
+}
+
+.optional-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  padding: 0.2rem 0;
+}
+
+.optional-toggle .chev {
+  transition: transform 0.2s ease;
+}
+
+.optional-toggle.open .chev {
+  transform: rotate(90deg);
+}
+
+.optional-hint {
+  color: var(--c-muted);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.optional-panel {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1rem;
+}
+
+/* --- Reassurance line --- */
+.reassure {
+  text-align: center;
+  color: var(--c-muted);
+  font-size: 0.82rem;
+  margin: 0.4rem 0 0;
+}
+
 /* --- Mobile --- */
 @media (max-width: 540px) {
   .container {
@@ -476,5 +760,9 @@ select:focus-visible {
 
   .apply-submit {
     width: 100%;
+  }
+
+  .name-grid {
+    grid-template-columns: 1fr;
   }
 }

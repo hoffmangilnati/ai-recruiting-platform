@@ -27,6 +27,7 @@ from app.repositories.factory import (
 )
 from app.repositories.storage import LocalStorage, Storage
 from app.services.blueprint_service import BlueprintService, blueprint_service
+from app.services.resume_extractor import build_resume_extractor
 from app.services.resume_parser import ResumeParseError, parse_resume
 
 ALLOWED_EXTENSIONS = (".pdf", ".docx")
@@ -56,6 +57,10 @@ _STEP_BY_STATUS = {
 }
 
 _TRUTHY = {"true", "1", "on", "yes"}
+
+# candidates.source values (migration 0002). 'cv' = fields pre-filled from the
+# uploaded resume; 'form' = typed by the candidate.
+_VALID_SOURCES = {"form", "cv"}
 
 
 def _now() -> str:
@@ -116,6 +121,7 @@ class ApplicationService:
             full_name=form["full_name"].strip(),
             email=form["email"].strip(),
             phone=form["phone"].strip(),
+            source=self._source(form.get("source")),
         )
         application = self._applications.create(
             candidate_id=candidate.id,
@@ -136,6 +142,24 @@ class ApplicationService:
             extracted_text=extracted_text,
         )
         return application
+
+    def prefill_from_resume(self, filename: str, file_bytes: bytes) -> dict:
+        """Parse an uploaded resume and extract fields to pre-fill the form.
+
+        Backs ``POST /api/resumes/prefill`` (the dashboard "quick path"). Does
+        NOT write anything: no candidate/application/file is created. Raises
+        ``ApplicationError`` for an invalid/oversized/unreadable file so the
+        frontend can surface the same errors it would get at submission.
+        """
+        errors = self._validate_file(filename, file_bytes)
+        if errors:
+            raise ApplicationError(errors)
+        try:
+            _file_type, extracted_text = parse_resume(filename, file_bytes)
+        except ResumeParseError:
+            raise ApplicationError(["resume file is invalid or unreadable"])
+        fields = build_resume_extractor().extract(extracted_text)
+        return {"fields": fields, "parse_ok": bool(extracted_text.strip())}
 
     def get_application(self, application_id: str) -> Application | None:
         return self._applications.get(application_id)
@@ -173,14 +197,27 @@ class ApplicationService:
         job = self._blueprints.get_job(job_id)
         return job.title if job is not None else None
 
-    def _validate(self, form: dict, filename: str, file_bytes: bytes) -> list[str]:
+    @staticmethod
+    def _source(value: object) -> str:
+        if isinstance(value, str) and value.strip().lower() in _VALID_SOURCES:
+            return value.strip().lower()
+        return "form"
+
+    @staticmethod
+    def _validate_file(filename: str, file_bytes: bytes) -> list[str]:
+        # File-only checks, shared by full submission and resume prefill.
         errors: list[str] = []
-        if not _is_truthy(form.get("consent")):
-            errors.append("consent is required")
         if splitext(filename or "")[1].lower() not in ALLOWED_EXTENSIONS:
             errors.append("resume must be a .pdf or .docx file")
         if len(file_bytes) > MAX_FILE_SIZE_BYTES:
             errors.append("resume must be at most 5 MB")
+        return errors
+
+    def _validate(self, form: dict, filename: str, file_bytes: bytes) -> list[str]:
+        errors: list[str] = []
+        if not _is_truthy(form.get("consent")):
+            errors.append("consent is required")
+        errors += self._validate_file(filename, file_bytes)
         for field in ("full_name", "email", "phone"):
             value = form.get(field)
             if not isinstance(value, str) or not value.strip():

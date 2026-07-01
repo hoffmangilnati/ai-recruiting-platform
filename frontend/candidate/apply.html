@@ -3,15 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>הגשת מועמדות | AI Recruiting Platform</title>
+    <title>הגשת מועמדות | YTCOM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="../css/styles.css" />
     <link rel="stylesheet" href="../css/candidate.css" />
   </head>
   <body>
+    <!-- Branded header (YTCOM logo, falls back to text if the SVG fails) -->
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="brand" href="apply.html">
+          <img
+            class="brand-logo"
+            src="https://ytcom.co.il/wp-content/uploads/2026/02/YTCOM-logo-bright.svg"
+            alt="YTCOM"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'"
+          />
+          <span class="brand-mark" style="display:none">YT</span>
+          <span class="brand-sub">גיוס והשמה</span>
+        </a>
+        <nav class="site-nav">
+          <a href="jobs.html">משרות פתוחות</a>
+          <span class="tag">הגשת מועמדות</span>
+        </nav>
+      </div>
+    </header>
+
     <main class="container candidate">
-      <header class="page-head">
-        <h1>הגשת מועמדות</h1>
-        <p class="lead">מלאו את הפרטים והעלו קורות חיים. זה ייקח רק כמה דקות.</p>
+      <header class="apply-hero">
+        <span class="eyebrow"><span class="dot"></span> תהליך גיוס חכם מבוסס AI</span>
+        <h1>הצטרפו אלינו — הגשה בקליק</h1>
+        <p class="lead">
+          העלו קורות חיים ואנחנו נמלא עבורכם את הפרטים אוטומטית — או מלאו ידנית. זה ייקח פחות מדקה.
+        </p>
       </header>
 
       <p id="job-banner" class="job-banner" hidden></p>
@@ -19,97 +48,117 @@
       <p id="form-error" class="form-error" role="alert" hidden></p>
 
       <form id="apply-form" class="form" novalidate>
-        <input type="hidden" id="job_id" name="job_id" />
-
+        <!-- Dropzone: label wraps the (visually hidden) file input -->
         <div class="field">
-          <label for="resume">
-            קורות חיים <span class="req" aria-hidden="true">*</span>
-            <span class="hint">קובץ PDF או DOCX</span>
+          <label class="dropzone" id="dropzone" for="resume">
+            <span class="dz-icon" aria-hidden="true">⬆</span>
+            <span class="dz-title">גררו את קורות החיים לכאן</span>
+            <span class="dz-sub">או לחצו לבחירת קובץ מהמחשב</span>
+            <span class="dz-formats">
+              <span class="fmt">PDF</span>
+              <span class="fmt">WORD (DOCX)</span>
+              <span class="fmt">עד 5MB</span>
+            </span>
+            <input
+              type="file"
+              id="resume"
+              name="resume"
+              class="visually-hidden-file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              required
+              aria-describedby="err-resume"
+            />
           </label>
-          <input
-            type="file"
-            id="resume"
-            name="resume"
-            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            required
-            aria-describedby="err-resume"
-          />
+          <div class="filechip" id="filechip" hidden>
+            <span aria-hidden="true">📄</span>
+            <span id="filename"></span>
+            <button type="button" class="filechip-x" id="filechip-remove" aria-label="הסרת הקובץ">✕</button>
+          </div>
+          <div class="extract" id="extract" hidden aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>קוראים את קורות החיים וממלאים את הפרטים…</span>
+          </div>
           <span class="field-error" id="err-resume" aria-live="polite"></span>
         </div>
 
-        <div class="field">
-          <label for="full_name">שם מלא <span class="req" aria-hidden="true">*</span></label>
-          <input
-            type="text"
-            id="full_name"
-            name="full_name"
-            autocomplete="name"
-            required
-            aria-describedby="err-full_name"
-          />
-          <span class="field-error" id="err-full_name" aria-live="polite"></span>
+        <div class="divider">אשרו והשלימו את הפרטים</div>
+
+        <div class="name-grid">
+          <div class="field">
+            <label for="first_name">
+              שם <span class="req" aria-hidden="true">*</span>
+              <span class="badge-auto" id="badge-first_name" hidden>✓ מולא מהקו"ח</span>
+            </label>
+            <input type="text" id="first_name" name="first_name" autocomplete="given-name" required />
+          </div>
+          <div class="field">
+            <label for="last_name">
+              שם משפחה <span class="req" aria-hidden="true">*</span>
+              <span class="badge-auto" id="badge-last_name" hidden>✓ מולא מהקו"ח</span>
+            </label>
+            <input type="text" id="last_name" name="last_name" autocomplete="family-name" required />
+          </div>
+        </div>
+        <span class="field-error" id="err-full_name" aria-live="polite"></span>
+
+        <div class="name-grid">
+          <div class="field">
+            <label for="email">
+              אימייל <span class="req" aria-hidden="true">*</span>
+              <span class="badge-auto" id="badge-email" hidden>✓ מולא מהקו"ח</span>
+            </label>
+            <input type="email" id="email" name="email" autocomplete="email" dir="ltr"
+              style="text-align:right" required aria-describedby="err-email" />
+            <span class="field-error" id="err-email" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="phone">
+              טלפון <span class="req" aria-hidden="true">*</span>
+              <span class="badge-auto" id="badge-phone" hidden>✓ מולא מהקו"ח</span>
+            </label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel" dir="ltr"
+              style="text-align:right" required aria-describedby="err-phone" />
+            <span class="field-error" id="err-phone" aria-live="polite"></span>
+          </div>
         </div>
 
         <div class="field">
-          <label for="email">אימייל <span class="req" aria-hidden="true">*</span></label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            autocomplete="email"
-            required
-            aria-describedby="err-email"
-          />
-          <span class="field-error" id="err-email" aria-live="polite"></span>
+          <label for="job_id">המשרה הנדרשת <span class="req" aria-hidden="true">*</span></label>
+          <select id="job_id" name="job_id" required aria-describedby="err-job_id">
+            <option value="" selected disabled>בחרו משרה מהרשימה…</option>
+          </select>
+          <span class="field-error" id="err-job_id" aria-live="polite"></span>
         </div>
 
-        <div class="field">
-          <label for="phone">טלפון</label>
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            autocomplete="tel"
-            aria-describedby="err-phone"
-          />
-          <span class="field-error" id="err-phone" aria-live="polite"></span>
-        </div>
-
-        <div class="field">
-          <label for="availability">זמינות להתחלה</label>
-          <input
-            type="text"
-            id="availability"
-            name="availability"
-            placeholder="למשל: מיידי / בעוד חודש"
-            aria-describedby="err-availability"
-          />
-          <span class="field-error" id="err-availability" aria-live="polite"></span>
-        </div>
-
-        <div class="field">
-          <label for="salary_expectation">ציפיות שכר</label>
-          <input
-            type="text"
-            id="salary_expectation"
-            name="salary_expectation"
-            inputmode="numeric"
-            placeholder="ברוטו לחודש (לא חובה)"
-            aria-describedby="err-salary_expectation"
-          />
-          <span class="field-error" id="err-salary_expectation" aria-live="polite"></span>
-        </div>
-
-        <div class="field">
-          <label for="note">הערה חופשית</label>
-          <textarea
-            id="note"
-            name="note"
-            rows="4"
-            placeholder="משהו שתרצו לשתף איתנו (לא חובה)"
-            aria-describedby="err-note"
-          ></textarea>
-          <span class="field-error" id="err-note" aria-live="polite"></span>
+        <!-- Optional fields: collapsed by default, never blocking -->
+        <div class="optional">
+          <button type="button" class="optional-toggle" id="optional-toggle"
+            aria-expanded="false" aria-controls="optional-panel">
+            <span class="chev" aria-hidden="true">▸</span> עוד פרטים
+            <span class="optional-hint">(לא חובה — אפשר להשלים או לדלג)</span>
+          </button>
+          <div class="optional-panel" id="optional-panel" hidden>
+            <div class="field">
+              <label for="availability">זמינות להתחלה</label>
+              <input type="text" id="availability" name="availability"
+                placeholder="למשל: מיידי / בעוד חודש" aria-describedby="err-availability" />
+              <span class="field-error" id="err-availability" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="salary_expectation">ציפיות שכר</label>
+              <input type="text" id="salary_expectation" name="salary_expectation"
+                inputmode="numeric" placeholder="ברוטו לחודש (לא חובה)"
+                aria-describedby="err-salary_expectation" />
+              <span class="field-error" id="err-salary_expectation" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="note">הערה חופשית</label>
+              <textarea id="note" name="note" rows="4"
+                placeholder="משהו שתרצו לשתף איתנו (לא חובה)"
+                aria-describedby="err-note"></textarea>
+              <span class="field-error" id="err-note" aria-live="polite"></span>
+            </div>
+          </div>
         </div>
 
         <div class="field">
@@ -123,9 +172,13 @@
           <span class="field-error" id="err-consent" aria-live="polite"></span>
         </div>
 
-        <button type="submit" id="submit-btn" class="btn btn-primary apply-submit">
+        <!-- source: 'form' by default; apply.js sets 'cv' when fields were pre-filled -->
+        <input type="hidden" id="source" name="source" value="form" />
+
+        <button type="submit" id="submit-btn" class="btn btn-primary btn-block apply-submit">
           שליחת מועמדות
         </button>
+        <p class="reassure">🔒 הפרטים שלכם מאובטחים ומשמשים לתהליך הגיוס בלבד</p>
       </form>
     </main>
 

@@ -104,6 +104,25 @@ def test_valid_application_returns_201_applied(client):
     assert body["application_id"]
 
 
+def test_application_source_defaults_form_and_accepts_cv(client):
+    job_id = _open_job()
+
+    # No source field -> candidates.source defaults to 'form'.
+    app_id = _create_application(client, job_id)
+    app_obj = application_service._applications.get(app_id)
+    assert application_service._candidates.get(app_obj.candidate_id).source == "form"
+
+    # Explicit source=cv (dashboard quick path) is persisted.
+    resp = client.post(
+        "/api/applications",
+        data=_form(job_id, source="cv"),
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 201
+    cv_app = application_service._applications.get(resp.get_json()["application_id"])
+    assert application_service._candidates.get(cv_app.candidate_id).source == "cv"
+
+
 def test_application_without_consent_returns_400(client):
     job_id = _open_job()
     data = _form(job_id)

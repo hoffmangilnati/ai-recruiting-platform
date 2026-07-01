@@ -10,13 +10,24 @@ function el(tag, className, text) {
   return node;
 }
 
-function showState(kind, title, message) {
+function showState(kind, title, message, action) {
   container.replaceChildren();
   const box = el("div", `state ${kind}`);
   box.appendChild(el("p", "state-title", title));
   if (message) box.appendChild(el("p", "state-msg", message));
+  // Optional forward action so a candidate is never stuck without a path to the
+  // application form (e.g. empty list or a load error).
+  if (action) {
+    const link = el("a", "btn btn-primary", action.label);
+    link.href = action.href;
+    link.style.marginTop = "1.25rem";
+    box.appendChild(link);
+  }
   container.appendChild(box);
 }
+
+// Every dead-end state offers a way to the application form (apply.html).
+const APPLY_ACTION = { label: "להגשת מועמדות", href: "apply.html" };
 
 function jobDescription(job) {
   // Short description from the public job payload; tolerate field naming.
@@ -28,7 +39,8 @@ function renderJobs(jobs) {
     showState(
       "empty",
       "אין כרגע משרות פתוחות",
-      "תודה על ההתעניינות, נשמח לראותכם שוב בקרוב."
+      "תודה על ההתעניינות, נשמח לראותכם שוב בקרוב.",
+      APPLY_ACTION
     );
     return;
   }
@@ -64,7 +76,8 @@ async function load() {
     showState(
       "error",
       "לא הצלחנו לטעון את המשרות",
-      "בדקו את החיבור לרשת ונסו שוב בעוד רגע."
+      "בדקו את החיבור לרשת ונסו שוב בעוד רגע.",
+      APPLY_ACTION
     );
   } finally {
     container.setAttribute("aria-busy", "false");

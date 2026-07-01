@@ -24,6 +24,7 @@ def _to_candidate(row) -> Candidate:
         email=row[2],
         phone=row[3],
         created_at=to_iso(row[4]),
+        source=row[5] if row[5] is not None else "form",
     )
 
 
@@ -54,14 +55,16 @@ def _to_resume(row) -> Resume:
 
 
 class PgCandidateRepository:
-    def create(self, full_name: str, email: str, phone: str) -> Candidate:
+    def create(
+        self, full_name: str, email: str, phone: str, source: str = "form"
+    ) -> Candidate:
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "insert into candidates (full_name, email, phone) "
-                    "values (%s, %s, %s) "
-                    "returning id, full_name, email, phone, created_at",
-                    (full_name, email, phone),
+                    "insert into candidates (full_name, email, phone, source) "
+                    "values (%s, %s, %s, %s) "
+                    "returning id, full_name, email, phone, created_at, source",
+                    (full_name, email, phone, source),
                 )
                 return _to_candidate(cur.fetchone())
 
@@ -69,7 +72,7 @@ class PgCandidateRepository:
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "select id, full_name, email, phone, created_at "
+                    "select id, full_name, email, phone, created_at, source "
                     "from candidates where id = %s",
                     (as_uuid(candidate_id),),
                 )

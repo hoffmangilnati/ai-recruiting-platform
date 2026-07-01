@@ -24,13 +24,16 @@ class InMemoryCandidateRepository:
     def __init__(self) -> None:
         self._candidates: dict[str, Candidate] = {}
 
-    def create(self, full_name: str, email: str, phone: str) -> Candidate:
+    def create(
+        self, full_name: str, email: str, phone: str, source: str = "form"
+    ) -> Candidate:
         candidate = Candidate(
             id=_new_id(),
             full_name=full_name,
             email=email,
             phone=phone,
             created_at=_now(),
+            source=source,
         )
         self._candidates[candidate.id] = candidate
         return copy.deepcopy(candidate)

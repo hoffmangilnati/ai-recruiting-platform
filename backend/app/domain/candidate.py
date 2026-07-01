@@ -38,6 +38,10 @@ class Candidate:
     email: str
     phone: str
     created_at: str
+    # How the details were supplied: 'form' (typed) or 'cv' (extracted from the
+    # uploaded resume). Maps to candidates.source (migration 0002); defaults to
+    # 'form' so existing constructions stay valid.
+    source: str = "form"
 
 
 @dataclass(frozen=True)

@@ -11,6 +11,20 @@ from app.services.application_service import ApplicationError, application_servi
 applications_bp = Blueprint("applications", __name__)
 
 
+@applications_bp.post("/api/resumes/prefill")
+def prefill_resume():
+    # Dashboard "quick path": parse an uploaded CV and return fields to pre-fill
+    # the form. No DB write; required fields are still enforced at submission.
+    file = request.files.get("resume")
+    if file is None:
+        return jsonify({"errors": ["resume file is required"]}), 400
+    try:
+        result = application_service.prefill_from_resume(file.filename, file.read())
+    except ApplicationError as exc:
+        return jsonify({"errors": exc.errors}), 400
+    return jsonify(result), 200
+
+
 @applications_bp.post("/api/applications")
 def create_application():
     file = request.files.get("resume")
